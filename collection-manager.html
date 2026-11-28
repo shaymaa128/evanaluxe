@@ -5,41 +5,67 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Collection Manager | EVANA LUXE</title>
 <style>
+  :root { --brown:#8b5a2b; --mocha:#6b4428; --tan:#dcc7b0; --cream:#faf5ee; --sand:#f6eee4; --ink:#3b2a20; --muted:#7a6552; --red:#b3261e; --green:#1e7b3a; }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 20px; background: #000; color: #f3e9d2; font-family: Georgia, serif; }
+  body { margin: 0; padding: 20px; background: #fff; color: var(--ink); font-family: Arial, Helvetica, sans-serif; line-height: 1.5; }
   .wrap { max-width: 920px; margin: 0 auto; }
-  h1 { color: #d4af37; letter-spacing: 3px; font-size: 1.4rem; margin: 0 0 4px; }
-  h2 { color: #d4af37; font-size: 1.1rem; margin: 28px 0 12px; border-left: 4px solid #d4af37; padding-left: 10px; }
-  a { color: #d4af37; }
-  .panel { background: #111; border: 1px solid #333; border-radius: 10px; padding: 16px; }
-  label { display: block; margin: 10px 0 4px; font-size: .9rem; }
-  input, select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #444; background: #1c1c1c; color: #fff; font-size: 1rem; }
-  .hint { font-size: .8rem; color: #aaa; margin-top: 3px; }
+  h1 { color: var(--brown); letter-spacing: 3px; font: normal 1.3rem Georgia, serif; margin: 0 0 4px; }
+  h2 { color: var(--brown); font-size: 1.1rem; margin: 28px 0 12px; border-left: 4px solid var(--brown); padding-left: 10px; }
+  a { color: var(--brown); }
+  .panel { background: #fff; border: 1px solid var(--tan); border-radius: 10px; padding: 16px; box-shadow: 0 2px 10px rgba(107,68,40,.06); }
+  label { display: block; margin: 10px 0 4px; font-size: .9rem; color: var(--mocha); }
+  input, select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--tan); background: #fff; color: var(--ink); font-size: 1rem; }
+  input:focus { outline: none; border-color: var(--brown); }
+  .hint { font-size: .8rem; color: var(--muted); margin-top: 3px; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 600px) { .row2 { grid-template-columns: 1fr; } }
-  button { background: #d4af37; color: #000; border: 0; padding: 12px 22px; border-radius: 6px; font-size: 1rem; cursor: pointer; margin-top: 14px; }
-  button.danger { background: #8b1a1a; color: #fff; margin-top: 8px; padding: 9px 14px; font-size: .9rem; }
-  button.light { background: transparent; color: #d4af37; border: 1px solid #d4af37; }
+  button { background: var(--brown); color: #fff; border: 0; padding: 12px 22px; border-radius: 6px; font-size: 1rem; cursor: pointer; margin-top: 14px; margin-right: 6px; }
+  button:hover { background: var(--mocha); }
+  button.danger { background: var(--red); margin-top: 8px; padding: 9px 14px; font-size: .9rem; }
+  button.light { background: #fff; color: var(--brown); border: 1px solid var(--brown); }
+  button.light:hover { background: var(--sand); }
   button:disabled { opacity: .5; cursor: wait; }
   .one { display: flex; gap: 10px; align-items: center; margin: 14px 0 4px; }
   .one input { width: auto; }
-  .photo-row { display: grid; grid-template-columns: 70px 1fr 110px; gap: 10px; align-items: center; margin-top: 10px; background: #1a1a1a; padding: 8px; border-radius: 8px; }
-  .photo-row .thumb { position: relative; width: 70px; height: 70px; }
-  .photo-row img { width: 70px; height: 70px; object-fit: cover; border-radius: 6px; display: block; }
-  .photo-row .count { position: absolute; right: 2px; bottom: 2px; background: #d4af37; color: #000; border-radius: 10px; padding: 0 6px; font-size: .75rem; }
-  @media (max-width: 600px) {
-    .photo-row { grid-template-columns: 70px 1fr; }
-    .photo-row .pprice { grid-column: 1 / -1; }
-  }
+
+  /* new photos being added */
+  .photo-row { display: grid; grid-template-columns: 1fr 1fr 110px; gap: 10px; align-items: center; margin-top: 10px; background: var(--cream); border: 1px solid var(--tan); padding: 8px; border-radius: 8px; }
+  .photo-row .strip { grid-column: 1 / -1; }
+  @media (max-width: 600px) { .photo-row { grid-template-columns: 1fr; } }
+
+  /* little photo strip with remove buttons (new photos + editing) */
+  .strip { display: flex; flex-wrap: wrap; gap: 8px; }
+  .strip .ph { position: relative; width: 74px; height: 74px; }
+  .strip .ph img { width: 74px; height: 74px; object-fit: cover; border-radius: 6px; display: block; border: 1px solid var(--tan); }
+  .strip .ph button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; padding: 0; margin: 0; border-radius: 50%; background: var(--red); font-size: 15px; line-height: 1; }
+  .strip .ph .n { position: absolute; left: 3px; bottom: 3px; background: var(--brown); color: #fff; border-radius: 8px; padding: 0 6px; font-size: .7rem; }
+
   .msg { margin-top: 10px; min-height: 1.2em; overflow-wrap: anywhere; }
-  .msg.err { color: #ff7b7b; } .msg.ok { color: #7bff9b; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; margin-top: 12px; }
-  .card { background: #111; border: 1px solid #333; border-radius: 10px; overflow: hidden; }
-  .card img { width: 100%; height: 170px; object-fit: cover; display: block; }
+  .msg.err { color: var(--red); } .msg.ok { color: var(--green); }
+
+  /* saved items */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-top: 12px; }
+  .card { background: #fff; border: 1px solid var(--tan); border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(107,68,40,.06); }
   .card .info { padding: 10px; font-size: .9rem; overflow-wrap: anywhere; }
-  .card .cat { color: #aaa; font-size: .75rem; }
-  .card button { width: 100%; }
+  .card .cat { color: var(--muted); font-size: .75rem; }
+  .card .opts { color: var(--muted); font-size: .8rem; margin: 2px 0 6px; }
+  .card button { width: 100%; margin-right: 0; }
+  .card.editing { grid-column: 1 / -1; padding: 14px; }
+  .card.editing button { width: auto; margin-right: 8px; }
   .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+
+  /* swipe gallery inside a saved item */
+  .sw { position: relative; background: var(--sand); }
+  .sw .track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .sw .track::-webkit-scrollbar { display: none; }
+  .sw .slide { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+  .sw img { width: 100%; height: 190px; object-fit: contain; display: block; }
+  .sw .arrow { position: absolute; top: 50%; margin: -16px 0 0; width: 32px; height: 32px; padding: 0 0 3px; border-radius: 50%; background: rgba(255,255,255,.9); color: var(--brown); border: 1px solid var(--brown); font-size: 20px; line-height: 1; }
+  .sw .prev { left: 6px; } .sw .next { right: 6px; }
+  .sw .dots { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+  .sw .dots span { width: 7px; height: 7px; border-radius: 50%; background: #fff; border: 1px solid var(--brown); }
+  .sw .dots span.on { background: var(--brown); }
+  @media (hover: none) { .sw .arrow { display: none; } }
 </style>
 </head>
 <body>
@@ -83,19 +109,20 @@
         </div>
       </div>
 
-      <label for="photos">Photos (select several at once)</label>
+      <label for="photos">Photos (select several at once, or pick more again to add to the list)</label>
       <input type="file" id="photos" accept="image/*" multiple>
       <label class="one"><input type="checkbox" id="oneItem"> All selected photos are ONE item (customers swipe between them)</label>
       <p class="hint">Unticked: each photo becomes its own item. Up to 6 photos for one item.</p>
 
       <div id="photoRows"></div>
+      <button id="clearPhotosBtn" type="button" class="light" hidden>Clear chosen photos</button>
 
       <button id="saveBtn" type="button">SAVE ITEMS</button>
       <p class="msg" id="msg"></p>
     </div>
 
     <h2>Saved items</h2>
-    <p class="hint">These are live on the collection page for every customer right after saving.</p>
+    <p class="hint">These are live on the collection page for every customer right after saving. Tap Edit to change name, price, category, options or photos.</p>
     <button id="clearAllBtn" type="button" class="danger">DELETE ALL PRODUCTS</button>
     <p class="msg" id="clearMsg"></p>
     <p class="hint" id="savedCount"></p>
@@ -117,10 +144,11 @@ import * as cloud from "./cloud.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_PHOTOS_PER_ITEM = 6;
-let pending = [];   // {file, url}
+let pending = [];   // {file, url, name, price}  (name/price are kept on the first photo of each item)
 let saved = [];
 
 function say(id, text, cls) { const m = $(id); m.textContent = text; m.className = "msg " + (cls || ""); }
+const optList = (v) => Array.isArray(v) ? v : String(v || "").split(",").map((s) => s.trim()).filter(Boolean);
 
 function signInHelp(e) {
   const c = (e && e.code) || "";
@@ -130,79 +158,105 @@ function signInHelp(e) {
   return "Sign-in failed: " + ((e && e.message) || e);
 }
 
-/* ----- photo rows ----- */
+/* ----- small photo strip with × buttons ----- */
+function strip(urls, onRemove) {
+  const box = document.createElement("div");
+  box.className = "strip";
+  urls.forEach((u, i) => {
+    const w = document.createElement("div"); w.className = "ph";
+    const im = document.createElement("img"); im.src = u; im.alt = "Photo " + (i + 1);
+    w.append(im);
+    if (urls.length > 1) { const n = document.createElement("span"); n.className = "n"; n.textContent = String(i + 1); w.append(n); }
+    const x = document.createElement("button");
+    x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Remove this photo");
+    x.addEventListener("click", () => onRemove(i));
+    w.append(x);
+    box.append(w);
+  });
+  return box;
+}
+
+/* ----- new photos waiting to be saved ----- */
 function groups() {
   return $("oneItem").checked ? (pending.length ? [pending] : []) : pending.map((p) => [p]);
+}
+function removePending(entry) {
+  const i = pending.indexOf(entry);
+  if (i < 0) return;
+  // in "one item" mode the name and price live on the first photo: hand them to the next one
+  if (i === 0 && pending.length > 1) { pending[1].name = pending[0].name; pending[1].price = pending[0].price; }
+  URL.revokeObjectURL(entry.url);
+  pending.splice(i, 1);
+  renderRows();
 }
 function renderRows() {
   const box = $("photoRows");
   box.replaceChildren();
+  $("clearPhotosBtn").hidden = !pending.length;
   groups().forEach((g) => {
+    const first = g[0];
     const row = document.createElement("div");
     row.className = "photo-row";
-    const thumb = document.createElement("div");
-    thumb.className = "thumb";
-    const img = document.createElement("img");
-    img.src = g[0].url;
-    thumb.append(img);
-    if (g.length > 1) {
-      const c = document.createElement("span");
-      c.className = "count"; c.textContent = g.length + " photos";
-      thumb.append(c);
-    }
     const name = document.createElement("input");
-    name.placeholder = "Item name"; name.className = "pname";
+    name.placeholder = "Item name"; name.value = first.name || "";
+    name.addEventListener("input", () => { first.name = name.value; });
     const price = document.createElement("input");
     price.type = "number"; price.step = "0.01"; price.min = "0"; price.inputMode = "decimal";
-    price.placeholder = "Price $"; price.className = "pprice";
-    row.append(thumb, name, price);
+    price.placeholder = "Price $"; price.value = first.price || "";
+    price.addEventListener("input", () => { first.price = price.value; });
+    const s = strip(g.map((p) => p.url), (i) => removePending(g[i]));
+    s.className = "strip";
+    row.append(name, price, document.createElement("span"), s);
     box.append(row);
   });
 }
 $("photos").addEventListener("change", function () {
-  pending.forEach((p) => URL.revokeObjectURL(p.url));
-  pending = [...this.files].filter((f) => f.type.startsWith("image/")).map((f) => ({ file: f, url: URL.createObjectURL(f) }));
+  [...this.files].filter((f) => f.type.startsWith("image/"))
+    .forEach((f) => pending.push({ file: f, url: URL.createObjectURL(f), name: "", price: "" }));
+  this.value = "";   // so the same photo can be chosen again, and more can be added
   renderRows();
 });
 $("oneItem").addEventListener("change", renderRows);
+$("clearPhotosBtn").addEventListener("click", () => {
+  pending.forEach((p) => URL.revokeObjectURL(p.url));
+  pending = [];
+  renderRows();
+});
 
-/* ----- save ----- */
+/* ----- save new items ----- */
 $("saveBtn").addEventListener("click", async function () {
   const btn = this;
   if (!pending.length) { say("msg", "Choose at least one photo first.", "err"); return; }
   const category = $("category").value.trim();
   if (!category) { say("msg", "Please type a category name.", "err"); return; }
   const gs = groups();
-  const names = document.querySelectorAll(".pname");
-  const prices = document.querySelectorAll(".pprice");
-  for (let i = 0; i < gs.length; i++) {
-    if (gs[i].length > MAX_PHOTOS_PER_ITEM) { say("msg", "One item can have up to " + MAX_PHOTOS_PER_ITEM + " photos.", "err"); return; }
-    if (names[i].value.trim().length < 2) { say("msg", "Type a name for every item.", "err"); return; }
-    const pr = parseFloat(prices[i].value);
+  for (const g of gs) {
+    if (g.length > MAX_PHOTOS_PER_ITEM) { say("msg", "One item can have up to " + MAX_PHOTOS_PER_ITEM + " photos.", "err"); return; }
+    if (String(g[0].name || "").trim().length < 2) { say("msg", "Type a name for every item.", "err"); return; }
+    const pr = parseFloat(g[0].price);
     if (!isFinite(pr) || pr < 0) { say("msg", "Type a valid price for every item.", "err"); return; }
   }
-  const options = $("options").value.split(",").map((s) => s.trim()).filter(Boolean);
+  const options = optList($("options").value);
   btn.disabled = true;
   try {
     const prepared = [];
     for (let i = 0; i < gs.length; i++) {
       say("msg", "Preparing photos " + (i + 1) + " of " + gs.length + "…");
       const images = await cloud.uploadImages(gs[i].map((p) => p.file));
-      if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("\"" + names[i].value.trim() + "\" has too many photos. Use fewer.");
+      if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("\"" + gs[i][0].name.trim() + "\" has too many photos. Use fewer.");
       prepared.push(images);
     }
     for (let i = 0; i < gs.length; i++) {
       say("msg", "Saving " + (i + 1) + " of " + gs.length + "…");
       await cloud.saveCollectionItem(null, {
         category, tag: $("tag").value.trim(), optionLabel: $("optionLabel").value.trim(), options,
-        name: names[i].value.trim(), price: parseFloat(prices[i].value),
+        name: gs[i][0].name.trim(), price: parseFloat(gs[i][0].price),
         image: prepared[i][0], images: prepared[i], createdAt: Date.now() + i
       });
     }
     say("msg", gs.length + " item(s) saved. They are now on the collection page.", "ok");
     pending.forEach((p) => URL.revokeObjectURL(p.url));
     pending = [];
-    $("photos").value = "";
     renderRows();
     await loadSaved();
   } catch (e) {
@@ -225,6 +279,113 @@ $("clearAllBtn").addEventListener("click", async () => {
 });
 
 /* ----- saved list ----- */
+const picsOf = (it) => (Array.isArray(it.images) && it.images.length) ? it.images : (it.image ? [it.image] : []);
+
+function gallery(urls, alt) {
+  const g = document.createElement("div"); g.className = "sw";
+  const track = document.createElement("div"); track.className = "track";
+  urls.forEach((u, i) => {
+    const s = document.createElement("div"); s.className = "slide";
+    const im = document.createElement("img"); im.src = u; im.alt = alt + " (" + (i + 1) + " of " + urls.length + ")"; im.draggable = false;
+    s.append(im); track.append(s);
+  });
+  g.append(track);
+  if (urls.length > 1) {
+    const dots = document.createElement("div"); dots.className = "dots";
+    const els = urls.map((_, i) => { const d = document.createElement("span"); if (i === 0) d.className = "on"; dots.append(d); return d; });
+    track.addEventListener("scroll", () => {
+      const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+      els.forEach((d, n) => d.classList.toggle("on", n === i));
+    }, { passive: true });
+    const arrow = (txt, cls, dir) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "arrow " + cls; b.textContent = txt;
+      b.addEventListener("click", () => track.scrollBy({ left: dir * track.clientWidth, behavior: "smooth" }));
+      return b;
+    };
+    g.append(arrow("‹", "prev", -1), arrow("›", "next", 1), dots);
+  }
+  return g;
+}
+
+function field(labelText, value, attrs) {
+  const label = document.createElement("label"); label.textContent = labelText;
+  const input = document.createElement("input"); input.value = value == null ? "" : value;
+  Object.assign(input, attrs || {});
+  label.append(input);
+  return { label, input };
+}
+
+function openEditor(card, it) {
+  const kept = picsOf(it).slice();      // photos already saved
+  const added = [];                      // {file, url} new photos
+  card.className = "card editing";
+
+  const photosBox = document.createElement("div");
+  const redraw = () => {
+    const urls = [...kept, ...added.map((a) => a.url)];
+    photosBox.replaceChildren(strip(urls, (i) => {
+      if (i < kept.length) kept.splice(i, 1);
+      else { URL.revokeObjectURL(added[i - kept.length].url); added.splice(i - kept.length, 1); }
+      redraw();
+    }));
+    count.textContent = urls.length + " photo(s)" + (urls.length > 1 ? " — customers swipe between them" : "") + ". Up to " + MAX_PHOTOS_PER_ITEM + ".";
+  };
+  const count = document.createElement("p"); count.className = "hint";
+
+  const addLabel = document.createElement("label"); addLabel.textContent = "Add more photos";
+  const addInput = document.createElement("input"); addInput.type = "file"; addInput.accept = "image/*"; addInput.multiple = true;
+  addInput.addEventListener("change", () => {
+    [...addInput.files].filter((f) => f.type.startsWith("image/")).forEach((f) => added.push({ file: f, url: URL.createObjectURL(f) }));
+    addInput.value = ""; redraw();
+  });
+  addLabel.append(addInput);
+
+  const fName = field("Item name", it.name);
+  const fPrice = field("Price $", it.price, { type: "number", step: "0.01", min: "0", inputMode: "decimal" });
+  const fCat = field("Category (section name)", it.category);
+  fCat.input.setAttribute("list", "categoryList");
+  const fTag = field("Small label above name (optional)", it.tag || "");
+  const fOptLabel = field("Dropdown title (optional)", it.optionLabel || "");
+  const fOpts = field("Options (separate with commas — leave empty for no dropdown)", (it.options || []).join(", "));
+
+  const row1 = document.createElement("div"); row1.className = "row2"; row1.append(fName.label, fPrice.label);
+  const row2 = document.createElement("div"); row2.className = "row2"; row2.append(fCat.label, fTag.label);
+  const row3 = document.createElement("div"); row3.className = "row2"; row3.append(fOptLabel.label, fOpts.label);
+
+  const save = document.createElement("button"); save.type = "button"; save.textContent = "Save changes";
+  const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "light"; cancel.textContent = "Cancel";
+  const msg = document.createElement("p"); msg.className = "msg";
+
+  cancel.addEventListener("click", () => { added.forEach((a) => URL.revokeObjectURL(a.url)); renderSaved(); });
+  save.addEventListener("click", async () => {
+    const name = fName.input.value.trim();
+    const price = parseFloat(fPrice.input.value);
+    const category = fCat.input.value.trim();
+    const total = kept.length + added.length;
+    const fail = (t) => { msg.textContent = t; msg.className = "msg err"; };
+    if (name.length < 2) return fail("Please enter a name.");
+    if (!isFinite(price) || price < 0) return fail("Please enter a valid price.");
+    if (!category) return fail("Please enter a category.");
+    if (total < 1) return fail("An item needs at least one photo.");
+    if (total > MAX_PHOTOS_PER_ITEM) return fail("One item can have up to " + MAX_PHOTOS_PER_ITEM + " photos.");
+    save.disabled = true; msg.textContent = "Saving…"; msg.className = "msg";
+    try {
+      const fresh = added.length ? await cloud.uploadImages(added.map((a) => a.file)) : [];
+      const images = [...kept, ...fresh];
+      if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("Too many photos for one item. Remove a few.");
+      const data = { name, price, category, tag: fTag.input.value.trim(), optionLabel: fOptLabel.input.value.trim(), options: optList(fOpts.input.value), image: images[0], images };
+      await cloud.saveCollectionItem(it.id, data);
+      Object.assign(it, data);
+      added.forEach((a) => URL.revokeObjectURL(a.url));
+      renderSaved();
+      say("clearMsg", "Changes saved.", "ok");
+    } catch (e) { fail("Could not save: " + (e && e.message ? e.message : e)); save.disabled = false; }
+  });
+
+  card.replaceChildren(photosBox, count, addLabel, row1, row2, row3, save, cancel, msg);
+  redraw();
+}
+
 function renderSaved() {
   const grid = $("saved");
   grid.replaceChildren();
@@ -236,30 +397,24 @@ function renderSaved() {
   saved.forEach((it) => {
     cats[it.category] = true;
     const card = document.createElement("div"); card.className = "card";
-    const img = document.createElement("img"); img.src = it.image || (it.images && it.images[0]) || ""; img.alt = it.name;
+    const urls = picsOf(it);
     const info = document.createElement("div"); info.className = "info";
-    const n = (Array.isArray(it.images) && it.images.length) || 1;
-    const cat = document.createElement("div"); cat.className = "cat"; cat.textContent = it.category + (n > 1 ? " · " + n + " photos (swipe)" : "");
+    const cat = document.createElement("div"); cat.className = "cat";
+    cat.textContent = it.category + (urls.length > 1 ? " · " + urls.length + " photos (swipe)" : "");
     const nm = document.createElement("div"); nm.textContent = it.name;
     const pr = document.createElement("div"); pr.textContent = "$ " + Number(it.price).toFixed(2);
+    const op = document.createElement("div"); op.className = "opts";
+    op.textContent = (it.options && it.options.length) ? "Options: " + it.options.join(", ") : "No options";
     const edit = document.createElement("button"); edit.type = "button"; edit.className = "light"; edit.textContent = "Edit";
-    edit.addEventListener("click", async () => {
-      const name = prompt("Item name:", it.name); if (name === null) return;
-      const priceText = prompt("Price in $:", it.price); if (priceText === null) return;
-      const category = prompt("Category (section name):", it.category); if (category === null) return;
-      const price = parseFloat(priceText);
-      if (name.trim().length < 2 || !isFinite(price) || price < 0 || !category.trim()) { alert("Please enter a valid name, price and category."); return; }
-      try { await cloud.saveCollectionItem(it.id, { name: name.trim(), price, category: category.trim() }); await loadSaved(); }
-      catch (e) { say("clearMsg", "Could not save: " + (e && e.message ? e.message : e), "err"); }
-    });
+    edit.addEventListener("click", () => openEditor(card, it));
     const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Delete";
     del.addEventListener("click", async () => {
       if (!confirm("Delete \"" + it.name + "\"?")) return;
       try { await cloud.deleteCollectionMany([it.id]); await loadSaved(); }
       catch (e) { say("clearMsg", "Could not delete: " + (e && e.message ? e.message : e), "err"); }
     });
-    info.append(cat, nm, pr, edit, del);
-    card.append(img, info);
+    info.append(cat, nm, pr, op, edit, del);
+    card.append(gallery(urls, it.name), info);
     grid.append(card);
   });
   const dl = $("categoryList"); dl.replaceChildren();
