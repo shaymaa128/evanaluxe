@@ -112,6 +112,17 @@
 .one-product{display:flex !important;gap:8px;align-items:center;margin:6px 0 14px}
 .admin-page .one-product input{width:auto;margin:0}
 .hint{color:#7a6552;font-size:13px}
+.sw{position:relative;background:#f6eee4;border-radius:6px;overflow:hidden;margin-bottom:8px}
+.sw .track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sw .track::-webkit-scrollbar{display:none}
+.sw .slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always}
+.admin-card .sw img{width:100%;height:190px;object-fit:contain;display:block;border-radius:0}
+.sw .arrow{position:absolute;top:50%;margin-top:-16px;width:32px;height:32px;padding:0 0 3px;border-radius:50%;background:rgba(255,255,255,.9);color:#8b5a2b;border:1px solid #8b5a2b;font-size:20px;line-height:1}
+.sw .prev{left:6px}.sw .next{right:6px}
+.sw .dots{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.sw .dots span{width:7px;height:7px;border-radius:50%;background:#fff;border:1px solid #8b5a2b}
+.sw .dots span.on{background:#8b5a2b}
+@media (hover:none){.sw .arrow{display:none}}
 </style>
 </head>
 
@@ -201,6 +212,7 @@ const SUBCATEGORIES = {
     "Women": ["Women's Clothes","Women's Shoes"]
 };
 const $ = (id) => document.getElementById(id);
+const hasDesc = (c) => c === "Men" || c === "Women";   // only these two categories have a description
 const statusBox = $("status");
 let drafts = [], nextDraftId = 1, saved = [];
 
@@ -243,6 +255,8 @@ function editorFields(model) {
     const subcategory = makeSelect("Subcategory", model.subcategory, subs());
     const price = makeInput("Price ($)", model.salePrice, "number");
     const desc = makeArea("Description (optional)", model.description);
+    const syncDesc = () => { desc.label.style.display = hasDesc(model.category) ? "" : "none"; };
+    syncDesc();
     const options = makeInput("Options (separate with commas, e.g. Ring 1, Ring 2 — leave empty for none)", model.options);
     name.input.oninput = () => model.name = name.input.value;
     price.input.oninput = () => model.salePrice = price.input.value;
@@ -252,6 +266,7 @@ function editorFields(model) {
         model.category = category.input.value;
         model.subcategory = subs()[0];
         fillSelect(subcategory.input, subs(), model.subcategory);
+        syncDesc();
     };
     subcategory.input.onchange = () => model.subcategory = subcategory.input.value;
     return [name.label, category.label, subcategory.label, price.label, desc.label, options.label];
@@ -298,6 +313,33 @@ function renderDrafts() {
     });
 }
 
+/* swipe gallery for saved products (several photos) */
+function gallery(urls, alt) {
+    const g = document.createElement("div"); g.className = "sw";
+    const track = document.createElement("div"); track.className = "track";
+    urls.forEach((u, i) => {
+        const s = document.createElement("div"); s.className = "slide";
+        const im = document.createElement("img"); im.src = u; im.alt = alt + " (" + (i + 1) + " of " + urls.length + ")"; im.draggable = false;
+        s.append(im); track.append(s);
+    });
+    g.append(track);
+    if (urls.length > 1) {
+        const dots = document.createElement("div"); dots.className = "dots";
+        const els = urls.map((_, i) => { const d = document.createElement("span"); if (i === 0) d.className = "on"; dots.append(d); return d; });
+        track.addEventListener("scroll", () => {
+            const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+            els.forEach((d, n) => d.classList.toggle("on", n === i));
+        }, { passive: true });
+        const arrow = (txt, cls, dir) => {
+            const b = document.createElement("button"); b.type = "button"; b.className = "arrow " + cls; b.textContent = txt;
+            b.addEventListener("click", () => track.scrollBy({ left: dir * track.clientWidth, behavior: "smooth" }));
+            return b;
+        };
+        g.append(arrow("‹", "prev", -1), arrow("›", "next", 1), dots);
+    }
+    return g;
+}
+
 function renderSaved() {
     const box = $("savedProducts"); box.replaceChildren();
     const list = saved;
@@ -318,13 +360,13 @@ function renderSaved() {
     $("savedCount").textContent = saved.length + " product(s) in total";
     list.forEach((p) => {
         const card = document.createElement("div"); card.className = "admin-card";
-        const img = document.createElement("img"); img.src = p.image || ""; img.alt = p.name; img.loading = "lazy";
+        const img = gallery((Array.isArray(p.images) && p.images.length) ? p.images : (p.image ? [p.image] : []), p.name);
         const h = document.createElement("h3"); h.textContent = p.name;
         const price = document.createElement("p"); price.className = "sale-price"; price.textContent = "$" + Number(p.salePrice).toFixed(2);
         const cp = document.createElement("p"); const nPics = (Array.isArray(p.images) && p.images.length) || 1;
         cp.textContent = p.category + " → " + (p.subcategory || "Other") + (nPics > 1 ? " · " + nPics + " photos (swipe)" : "");
         const d = document.createElement("p"); d.className = "desc";
-        d.textContent = (p.description ? p.description + " · " : "") + (p.options && p.options.length ? "Options: " + p.options.join(", ") : "No options");
+        d.textContent = (p.description && hasDesc(p.category) ? p.description + " · " : "") + (p.options && p.options.length ? "Options: " + p.options.join(", ") : "No options");
         const edit = document.createElement("button"); edit.className = "admin-button"; edit.type = "button"; edit.textContent = "Edit product";
         const del = document.createElement("button"); del.className = "admin-button danger"; del.type = "button"; del.textContent = "Delete product";
         del.onclick = async () => {
@@ -373,7 +415,7 @@ function openEditor(card, p) {
             const added = model.newFiles.length ? await cloud.uploadImages(model.newFiles) : [];
             const images = [...model.images, ...added];
             if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("Too many photos for one product. Remove a few.");
-            const data = { name: model.name.trim(), category: model.category, subcategory: model.subcategory, salePrice: Number(model.salePrice), description: model.description.trim(), options: optList(model.options), image: images[0], images };
+            const data = { name: model.name.trim(), category: model.category, subcategory: model.subcategory, salePrice: Number(model.salePrice), description: hasDesc(model.category) ? model.description.trim() : "", options: optList(model.options), image: images[0], images };
             await cloud.saveProduct(p.id, data);
             Object.assign(p, data);
             statusBox.textContent = "Changes saved.";
@@ -409,7 +451,7 @@ $("saveProducts").onclick = async () => {
         n = 0;
         for (const { p, images } of prepared) {
             statusBox.textContent = "Saving " + (++n) + " of " + prepared.length + "…";
-            await cloud.saveProduct(null, { name: p.name.trim(), category: p.category, subcategory: p.subcategory, salePrice: Number(p.salePrice), description: p.description.trim(), options: optList(p.options), image: images[0], images, createdAt: Date.now() + n });
+            await cloud.saveProduct(null, { name: p.name.trim(), category: p.category, subcategory: p.subcategory, salePrice: Number(p.salePrice), description: hasDesc(p.category) ? p.description.trim() : "", options: optList(p.options), image: images[0], images, createdAt: Date.now() + n });
         }
         drafts = []; renderDrafts(); $("photoFiles").value = "";
         await loadSaved();

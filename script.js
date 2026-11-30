@@ -70,11 +70,22 @@
     }
 
     /* ---------- header + search + cart drawer + checkout form ---------- */
+    /* Shown under "Showroom" when the mouse is over it (all categories, one under the other) */
+    const SHOWROOM_MENU = [
+        { label: "Accessories",               href: "products.html?cat=accessories" },
+        { label: "Brazilian Gold Accessories", href: "products.html?cat=brazilian" },
+        { label: "Perfumes",                  href: "products.html?cat=perfumes" },
+        { label: "Bags",                      href: "products.html?cat=bags" },
+        { label: "Men's Collection",          href: "products.html?cat=mens" },
+        { label: "Men's Clothes",             href: "products.html?cat=men-clothes" },
+        { label: "Men's Shoes",               href: "products.html?cat=men-shoes" },
+        { label: "Women's Clothes",           href: "products.html?cat=women-clothes" },
+        { label: "Women's Shoes",             href: "products.html?cat=women-shoes" }
+    ];
     const NAV_LINKS = [
         { label: "About",    href: "index.html#about" },
         { label: "Home",     href: "index.html" },
-        { label: "Products", href: "index.html#shop" },
-        { label: "Showroom", href: "showroom.html" }
+        { label: "Showroom", href: "showroom.html", children: SHOWROOM_MENU }
     ];
 
     function buildLayout() {
@@ -88,7 +99,11 @@
                 <nav class="main-navigation" id="mainNavigation" aria-label="Main navigation">
                     ${NAV_LINKS.map((link) => {
                         const current = link.href === page ? ' aria-current="page"' : "";
-                        return `<a href="${link.href}"${current}>${link.label}</a>`;
+                        const anchor = `<a href="${link.href}"${current}>${link.label}</a>`;
+                        if (!link.children) return anchor;
+                        return `<div class="nav-dropdown">${anchor}<div class="nav-submenu">` +
+                            link.children.map((c) => `<a href="${c.href}">${c.label}</a>`).join("") +
+                            `</div></div>`;
                     }).join("")}
                 </nav>
                 <div class="header-actions">

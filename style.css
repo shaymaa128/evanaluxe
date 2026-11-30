@@ -2227,3 +2227,57 @@ mark.search-hit.current { background: var(--brown); color: #fff; box-shadow: 0 0
     .whish-amount { font-size: 46px; }
     .whish-number { font-size: 25px; }
 }
+
+/* =====================================================================
+   EVANA LUXE — Showroom dropdown, description line, swipe on product pages
+   (keep at the END of style.css)
+   ===================================================================== */
+.nav-dropdown { position: relative; display: flex; align-items: center; padding: 20px 0; }
+.nav-submenu {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    z-index: 60;
+    display: none;
+    flex-direction: column;
+    min-width: 250px;
+    padding: 8px 0;
+    transform: translateX(-50%);
+    background: var(--ivory);
+    border: 1px solid var(--tan);
+    border-radius: 8px;
+    box-shadow: 0 12px 30px rgba(107, 68, 40, 0.18);
+}
+.nav-dropdown:hover .nav-submenu,
+.nav-dropdown:focus-within .nav-submenu { display: flex; }
+.main-navigation .nav-submenu a {
+    display: block;
+    padding: 10px 20px;
+    border: 0;
+    font-size: 13px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+}
+.main-navigation .nav-submenu a:hover { background: var(--sand); color: var(--brown); }
+@media (max-width: 760px) {
+    .nav-dropdown { display: block; padding: 0; }
+    .nav-submenu {
+        position: static;
+        display: flex;
+        min-width: 0;
+        padding: 0 0 0 18px;
+        transform: none;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+    .main-navigation .nav-submenu a { padding: 10px 4px; font-size: 12px; border-bottom: 1px solid rgba(185, 141, 99, 0.25); }
+}
+
+/* description line (Men and Women products only) */
+.product-description { color: var(--muted); font-size: 13px; margin: 6px 0 12px; overflow-wrap: anywhere; }
+
+/* swipe gallery inside the product cards of products.html */
+.saved-product-card .swipe-gallery { height: 240px; background: var(--sand); border-radius: 6px; overflow: hidden; }
+@media (max-width: 650px) { .saved-product-card .swipe-gallery { height: 160px; } }
