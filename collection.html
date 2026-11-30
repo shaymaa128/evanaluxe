@@ -78,6 +78,14 @@
 
         info.append(tag, title, price);
 
+        // description: only for the Men and Women categories
+        if (item.description && /^(men|women)$/i.test(String(item.category || "").trim())) {
+            const desc = document.createElement("p");
+            desc.className = "product-description";
+            desc.textContent = item.description;
+            info.appendChild(desc);
+        }
+
         if (item.options && item.options.length) {
             const label = document.createElement("label");
             label.className = "option-label";

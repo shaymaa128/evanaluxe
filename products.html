@@ -329,8 +329,10 @@
 
             const descLine = document.createElement("p");
             descLine.className = "product-description";
-            descLine.textContent = product.description || "";
-            descLine.hidden = !product.description;
+            // descriptions are only for the Men and Women categories
+            const showDesc = /^(men|women)$/i.test(String(product.category || "").trim()) && product.description;
+            descLine.textContent = showDesc ? product.description : "";
+            descLine.hidden = !showDesc;
 
             const optionList = Array.isArray(product.options) && product.options.length
                 ? product.options

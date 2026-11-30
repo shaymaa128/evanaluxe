@@ -144,6 +144,7 @@ import * as cloud from "./cloud.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_PHOTOS_PER_ITEM = 6;
+const wantsDesc = (c) => /^(men|women)$/i.test(String(c || "").trim());   // only Men and Women have a description
 let pending = [];   // {file, url, name, price}  (name/price are kept on the first photo of each item)
 let saved = [];
 
@@ -184,7 +185,7 @@ function removePending(entry) {
   const i = pending.indexOf(entry);
   if (i < 0) return;
   // in "one item" mode the name and price live on the first photo: hand them to the next one
-  if (i === 0 && pending.length > 1) { pending[1].name = pending[0].name; pending[1].price = pending[0].price; }
+  if (i === 0 && pending.length > 1) { pending[1].name = pending[0].name; pending[1].price = pending[0].price; pending[1].desc = pending[0].desc; }
   URL.revokeObjectURL(entry.url);
   pending.splice(i, 1);
   renderRows();
@@ -206,7 +207,15 @@ function renderRows() {
     price.addEventListener("input", () => { first.price = price.value; });
     const s = strip(g.map((p) => p.url), (i) => removePending(g[i]));
     s.className = "strip";
-    row.append(name, price, document.createElement("span"), s);
+    row.append(name, price, document.createElement("span"));
+    if (wantsDesc($("category").value)) {
+      const desc = document.createElement("input");
+      desc.placeholder = "Description (optional)"; desc.value = first.desc || "";
+      desc.style.gridColumn = "1 / -1";
+      desc.addEventListener("input", () => { first.desc = desc.value; });
+      row.append(desc);
+    }
+    row.append(s);
     box.append(row);
   });
 }
@@ -217,6 +226,7 @@ $("photos").addEventListener("change", function () {
   renderRows();
 });
 $("oneItem").addEventListener("change", renderRows);
+$("category").addEventListener("input", renderRows);   // the description box only shows for Men / Women
 $("clearPhotosBtn").addEventListener("click", () => {
   pending.forEach((p) => URL.revokeObjectURL(p.url));
   pending = [];
@@ -251,6 +261,7 @@ $("saveBtn").addEventListener("click", async function () {
       await cloud.saveCollectionItem(null, {
         category, tag: $("tag").value.trim(), optionLabel: $("optionLabel").value.trim(), options,
         name: gs[i][0].name.trim(), price: parseFloat(gs[i][0].price),
+        description: wantsDesc(category) ? String(gs[i][0].desc || "").trim() : "",
         image: prepared[i][0], images: prepared[i], createdAt: Date.now() + i
       });
     }
@@ -348,6 +359,10 @@ function openEditor(card, it) {
   const fOptLabel = field("Dropdown title (optional)", it.optionLabel || "");
   const fOpts = field("Options (separate with commas — leave empty for no dropdown)", (it.options || []).join(", "));
 
+  const fDesc = field("Description (Men and Women only)", it.description || "");
+  const syncDesc = () => { fDesc.label.style.display = wantsDesc(fCat.input.value) ? "" : "none"; };
+  fCat.input.addEventListener("input", syncDesc); syncDesc();
+
   const row1 = document.createElement("div"); row1.className = "row2"; row1.append(fName.label, fPrice.label);
   const row2 = document.createElement("div"); row2.className = "row2"; row2.append(fCat.label, fTag.label);
   const row3 = document.createElement("div"); row3.className = "row2"; row3.append(fOptLabel.label, fOpts.label);
@@ -373,7 +388,7 @@ function openEditor(card, it) {
       const fresh = added.length ? await cloud.uploadImages(added.map((a) => a.file)) : [];
       const images = [...kept, ...fresh];
       if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("Too many photos for one item. Remove a few.");
-      const data = { name, price, category, tag: fTag.input.value.trim(), optionLabel: fOptLabel.input.value.trim(), options: optList(fOpts.input.value), image: images[0], images };
+      const data = { name, price, category, description: wantsDesc(category) ? fDesc.input.value.trim() : "", tag: fTag.input.value.trim(), optionLabel: fOptLabel.input.value.trim(), options: optList(fOpts.input.value), image: images[0], images };
       await cloud.saveCollectionItem(it.id, data);
       Object.assign(it, data);
       added.forEach((a) => URL.revokeObjectURL(a.url));
@@ -382,7 +397,7 @@ function openEditor(card, it) {
     } catch (e) { fail("Could not save: " + (e && e.message ? e.message : e)); save.disabled = false; }
   });
 
-  card.replaceChildren(photosBox, count, addLabel, row1, row2, row3, save, cancel, msg);
+  card.replaceChildren(photosBox, count, addLabel, row1, row2, row3, fDesc.label, save, cancel, msg);
   redraw();
 }
 
@@ -413,7 +428,9 @@ function renderSaved() {
       try { await cloud.deleteCollectionMany([it.id]); await loadSaved(); }
       catch (e) { say("clearMsg", "Could not delete: " + (e && e.message ? e.message : e), "err"); }
     });
-    info.append(cat, nm, pr, op, edit, del);
+    info.append(cat, nm, pr);
+    if (it.description && wantsDesc(it.category)) { const ds = document.createElement("div"); ds.className = "opts"; ds.textContent = it.description; info.append(ds); }
+    info.append(op, edit, del);
     card.append(gallery(urls, it.name), info);
     grid.append(card);
   });
