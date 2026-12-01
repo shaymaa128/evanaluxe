@@ -190,7 +190,8 @@
                        +961 71 102 868
                     </a>.
                 </p>
-                <p>After you place your order, a pop-up shows the total to send on Whish. Your receipt is saved with your order.</p>
+                <p>After you place your order, your receipt is saved with your order.</p>
+                <p>Kindly wait 10-15 days to receive your order.</p>
             </div>
 
         </div>
@@ -1119,6 +1120,7 @@
     /* ---------- start ---------- */
     function init() {
         buildLayout();
+        document.querySelectorAll(".diamond-cart-button, #doneButton").forEach((b) => b.remove());   // no VIEW MY BAG button on any page
 
         $("menuToggle")?.addEventListener("click", () => {
             setMenu($("menuToggle").getAttribute("aria-expanded") !== "true");
