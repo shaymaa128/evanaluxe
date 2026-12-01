@@ -2303,3 +2303,6 @@ mark.search-hit.current { background: var(--brown); color: #fff; box-shadow: 0 0
 .size-box:hover { border-color: var(--brown); }
 .size-box.selected { background: var(--brown); color: #fff; border-color: var(--brown); }
 .cart-item .cart-item-extra { color: var(--muted); font-size: 12px; margin: 2px 0 8px; overflow-wrap: anywhere; }
+
+/* VIEW MY BAG button removed everywhere (cart opens from the header bag icon) */
+.diamond-cart-button, #doneButton { display: none !important; }
