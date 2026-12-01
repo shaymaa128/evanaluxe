@@ -234,7 +234,7 @@
         </section>
 
         <section class="product-category" id="brazilian">
-            <h2>Brazilian Gold Accessories</h2>
+            <h2>18K Gold Dipped Accessories</h2>
             <div id="brazilianProducts" class="category-products"></div>
         </section>
 
@@ -299,7 +299,7 @@
 
         const emptyMessages = {
             accessories: "No accessories added yet.",
-            brazilian: "No Brazilian gold accessories added yet.",
+            brazilian: "No 18K gold dipped accessories added yet.",
             perfumes: "No perfumes added yet.",
             mens: "No men's products added yet.",
             bags: "No bags added yet.",
@@ -307,6 +307,19 @@
             "men-shoes": "No men's shoes added yet.",
             "women-clothes": "No women's clothes added yet.",
             "women-shoes": "No women's shoes added yet."
+        };
+
+        /* which saved categories belong to each page (so a phone only downloads what it shows) */
+        const CATEGORY_NAMES = {
+            accessories: ["Accessories"],
+            brazilian: ["Brazilian Gold Accessories", "18K Gold Dipped Accessories"],
+            perfumes: ["Perfumes"],
+            mens: ["Men's Collection"],
+            bags: ["Bags", "Wallets", "Portemonnaies"],
+            "men-clothes": ["Men"],
+            "men-shoes": ["Men"],
+            "women-clothes": ["Women"],
+            "women-shoes": ["Women"]
         };
 
         function buildCard(product) {
@@ -318,7 +331,7 @@
                 ? product.image
                 : URL.createObjectURL(product.image);
             image.alt = product.name || "EVANA LUXE";
-            if (Array.isArray(product.images) && product.images.length > 1) image.evanaImages = product.images;
+            image.evanaImages = (Array.isArray(product.images) && product.images.length > 1) ? product.images : [];   // also stops a second full download
 
             const name = document.createElement("h3");
             name.textContent = product.name || "EVANA LUXE";
@@ -333,6 +346,10 @@
             const showDesc = /^(men|women)$/i.test(String(product.category || "").trim()) && product.description;
             descLine.textContent = showDesc ? product.description : "";
             descLine.hidden = !showDesc;
+
+            const showSizes = /^(men|women)$/i.test(String(product.category || "").trim());
+            const sizeList = showSizes && Array.isArray(product.sizes) ? product.sizes.filter(Boolean) : [];
+            const skipOptions = showSizes && !(Array.isArray(product.options) && product.options.length);
 
             const optionList = Array.isArray(product.options) && product.options.length
                 ? product.options
@@ -360,8 +377,43 @@
             addButton.dataset.price = String(product.salePrice ?? product.oldPrice ?? "");
             addButton.dataset.option = select.value;
             select.addEventListener("change", () => { addButton.dataset.option = select.value; });
+            addButton.dataset.description = showDesc ? String(product.description) : "";
 
-            card.append(image, name, price, descLine, optionLabel, addButton);
+            // size boxes: the customer taps one box to choose the size
+            let sizeBox = null;
+            if (sizeList.length) {
+                addButton.dataset.needsSize = "1";
+                sizeBox = document.createElement("div");
+                sizeBox.className = "size-picker";
+                const sizeTitle = document.createElement("p");
+                sizeTitle.className = "size-title";
+                sizeTitle.textContent = "Choose your size";
+                const boxes = document.createElement("div");
+                boxes.className = "size-boxes";
+                sizeList.forEach((size) => {
+                    const box = document.createElement("button");
+                    box.type = "button";
+                    box.className = "size-box";
+                    box.textContent = size;
+                    box.setAttribute("aria-pressed", "false");
+                    box.addEventListener("click", () => {
+                        boxes.querySelectorAll(".size-box").forEach((b) => {
+                            b.classList.remove("selected");
+                            b.setAttribute("aria-pressed", "false");
+                        });
+                        box.classList.add("selected");
+                        box.setAttribute("aria-pressed", "true");
+                        addButton.dataset.size = size;
+                    });
+                    boxes.appendChild(box);
+                });
+                sizeBox.append(sizeTitle, boxes);
+            }
+
+            card.append(image, name, price, descLine);
+            if (sizeBox) card.append(sizeBox);
+            if (!skipOptions) card.append(optionLabel);
+            card.append(addButton);
             return card;
         }
 
@@ -372,7 +424,12 @@ try {
 // 0) Cloud list (Firebase): used first when the cloud is set up and has products
 try {
     const cloud = await import("./cloud.js");
-    if (cloud.configured) products = await cloud.listProducts();
+    if (cloud.configured) {
+        const wantedCat = new URLSearchParams(location.search).get("cat") || location.hash.replace("#", "");
+        const names = CATEGORY_NAMES[wantedCat];
+        if (names) products = await cloud.listProductsFor(names);   // only this category
+        if (!products.length) products = await cloud.listProducts();
+    }
 } catch (e) { console.warn("Cloud products not available:", e); }
 
 // 1) Published list: works for every visitor
@@ -434,7 +491,7 @@ if (!products.length) {
                     key = subName.includes("shoe") ? "women-shoes" : "women-clothes";
                 } else if (category === "men") {
                     key = subName.includes("shoe") ? "men-shoes" : "men-clothes";
-                } else if (category.includes("brazil")) {
+                } else if ((category.includes("brazil") || category.includes("18k"))) {
                     key = "brazilian";
                 } else if (category.includes("accessor")) {
                     key = "accessories";
@@ -494,7 +551,7 @@ if (!products.length) {
                     container.appendChild(section);
 
                     // 15 products per page, with page numbers underneath
-                    EvanaPager.mount(grid, items, buildCard);
+                    EvanaPager.mount(grid, items, buildCard, { pageSize: window.innerWidth < 650 ? 8 : 15 });
                 });
             });
 

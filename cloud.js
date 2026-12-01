@@ -90,6 +90,13 @@ export async function listProducts() {
   }
   return (await productsCache).slice();
 }
+export async function listProductsFor(names) {   // only the products of one category = much less to download
+  await init();
+  const q = fb.store.query(fb.store.collection(fb.db, "products"), fb.store.where("category", "in", names));
+  const snap = await fb.store.getDocs(q);
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
 export async function saveProduct(id, data) {
   await init();
   productsCache = null;

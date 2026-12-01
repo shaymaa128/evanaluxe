@@ -35,7 +35,7 @@
     /* Pages the search looks through when the word is not on the current page.
        Add any new page file name here. */
     const SEARCH_PAGES = [
-        "index.html", "showroom.html", "products.html"
+        "index.html", "about.html", "showroom.html", "products.html"
     ];
 
     const money = (value) => new Intl.NumberFormat("en-US", {
@@ -73,7 +73,7 @@
     /* Shown under "Showroom" when the mouse is over it (all categories, one under the other) */
     const SHOWROOM_MENU = [
         { label: "Accessories",               href: "products.html?cat=accessories" },
-        { label: "Brazilian Gold Accessories", href: "products.html?cat=brazilian" },
+        { label: "18K Gold Dipped Accessories", href: "products.html?cat=brazilian" },
         { label: "Perfumes",                  href: "products.html?cat=perfumes" },
         { label: "Bags",                      href: "products.html?cat=bags" },
         { label: "Men's Collection",          href: "products.html?cat=mens" },
@@ -83,7 +83,7 @@
         { label: "Women's Shoes",             href: "products.html?cat=women-shoes" }
     ];
     const NAV_LINKS = [
-        { label: "About",    href: "index.html#about" },
+        { label: "About",    href: "about.html" },
         { label: "Home",     href: "index.html" },
         { label: "Showroom", href: "showroom.html", children: SHOWROOM_MENU }
     ];
@@ -303,6 +303,9 @@
                 title.textContent = item.name;
                 const line = document.createElement("p");
                 line.textContent = `${money(item.price)} x ${item.quantity} = ${money(item.price * item.quantity)}`;
+                const extra = document.createElement("p");
+                extra.className = "cart-item-extra";
+                extra.textContent = [item.size ? `Size: ${item.size}` : "", item.description || ""].filter(Boolean).join(" · ");
                 const actions = document.createElement("div");
                 actions.className = "cart-item-actions";
                 const minus = document.createElement("button");
@@ -322,7 +325,7 @@
                 });
                 plus.addEventListener("click", () => { item.quantity += 1; renderCart(); });
                 actions.append(minus, qty, plus);
-                info.append(title, line, actions);
+                info.append(title, line, ...(extra.textContent ? [extra] : []), actions);
 
                 const remove = document.createElement("button");
                 remove.type = "button";
@@ -377,6 +380,13 @@
         const choice = select ? select.value : "";
         const name = choice ? `${baseName} - ${choice}` : baseName;
         const price = Number.parseFloat(button.dataset.price);
+        const size = button.dataset.size || "";
+        const description = button.dataset.description || "";
+
+        if (button.dataset.needsSize === "1" && !size) {
+            window.alert("Please choose a size first.");
+            return;
+        }
 
         if (!name || !Number.isFinite(price) || price < 0) {
             window.alert("This product has an invalid price. Please check its product details.");
@@ -384,14 +394,14 @@
         }
 
         const image = getProductImage(button);
-        const key = name.toLowerCase();
+        const key = `${name}|${size}`.toLowerCase();
         const existing = cart.get(key);
 
         if (existing) {
             existing.quantity += 1;
             if (!existing.image && image) existing.image = image;
         } else {
-            cart.set(key, { name, price, quantity: 1, image });
+            cart.set(key, { name, price, quantity: 1, image, size, description });
         }
         renderCart();
 
@@ -532,6 +542,8 @@
         order.items.forEach((item, index) => {
             lines.push(
                 `${index + 1}. ${item.name}`,
+                ...(item.size ? [`   Size: ${item.size}`] : []),
+                ...(item.description ? [`   ${item.description}`] : []),
                 `   ${item.quantity} x ${money(item.price)} = ${money(item.price * item.quantity)}`
             );
         });
@@ -611,7 +623,9 @@
 
         order.items.forEach((item, index) => {
             const nameLines = doc.splitTextToSize(item.name, 80);
-            const rowHeight = Math.max(nameLines.length * 5 + 4, 21);
+            const detail = [item.size ? `Size: ${item.size}` : "", item.description || ""].filter(Boolean).join(" - ");
+            const detailLines = detail ? doc.splitTextToSize(detail, 80).slice(0, 4) : [];
+            const rowHeight = Math.max((nameLines.length + detailLines.length) * 5 + 4, 21);
             if (y + rowHeight > BOTTOM) {
                 doc.addPage();
                 y = 20;
@@ -622,6 +636,11 @@
                 try { doc.addImage(item.thumb, "JPEG", M + 8, y - 3, 17, 17); } catch (error) { /* skip picture */ }
             }
             doc.text(nameLines, M + 28, y + 5);
+            if (detailLines.length) {
+                doc.setFontSize(8.5);
+                doc.text(detailLines, M + 28, y + 5 + nameLines.length * 5);
+                doc.setFontSize(10);
+            }
             doc.text(String(item.quantity), 135, y + 5, { align: "right" });
             doc.text(money(item.price), 163, y + 5, { align: "right" });
             doc.text(money(item.price * item.quantity), W - M - 2, y + 5, { align: "right" });
@@ -711,7 +730,7 @@
 
         try {
             const items = await Promise.all([...cart.values()].map(async (item) => ({
-                name: item.name, price: item.price, quantity: item.quantity, thumb: await toThumb(item.image)
+                name: item.name, price: item.price, quantity: item.quantity, size: item.size || "", description: item.description || "", thumb: await toThumb(item.image)
             })));
             const customer = { name, address, phone };
             if (email) customer.email = email;
