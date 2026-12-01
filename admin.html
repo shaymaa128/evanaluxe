@@ -259,8 +259,10 @@ function editorFields(model) {
     const syncDesc = () => { desc.label.style.display = hasDesc(model.category) ? "" : "none"; };
     syncDesc();
     const options = makeInput("Options (separate with commas, e.g. Ring 1, Ring 2 — leave empty for none)", model.options);
-    const sizes = makeInput("Sizes — shown as boxes the customer taps (separate with commas, e.g. S, M, L, XL, XXL, 5XL, 8XL)", model.sizes);
-    const syncSizes = () => { sizes.label.style.display = hasDesc(model.category) ? "" : "none"; };
+    const sizes = makeInput("Sizes — customer taps one box (separate with commas, e.g. S, M, L, XL, XXL, 5XL, 8XL — leave empty for no sizes)", model.sizes);
+    const syncSizes = () => {   // Men / Women start with S, M, L, XL (you can change them)
+        if (hasDesc(model.category) && !String(model.sizes || "").trim()) { model.sizes = "S, M, L, XL"; sizes.input.value = model.sizes; }
+    };
     syncSizes();
     sizes.input.oninput = () => model.sizes = sizes.input.value;
     name.input.oninput = () => model.name = name.input.value;
@@ -372,7 +374,7 @@ function renderSaved() {
         const cp = document.createElement("p"); const nPics = (Array.isArray(p.images) && p.images.length) || 1;
         cp.textContent = p.category + " → " + (p.subcategory || "Other") + (nPics > 1 ? " · " + nPics + " photos (swipe)" : "");
         const d = document.createElement("p"); d.className = "desc";
-        d.textContent = (p.description && hasDesc(p.category) ? p.description + " · " : "") + (p.options && p.options.length ? "Options: " + p.options.join(", ") : "No options") + (hasDesc(p.category) && p.sizes && p.sizes.length ? " · Sizes: " + p.sizes.join(", ") : "");
+        d.textContent = (p.description && hasDesc(p.category) ? p.description + " · " : "") + (p.options && p.options.length ? "Options: " + p.options.join(", ") : "No options") + (p.sizes && p.sizes.length ? " · Sizes: " + p.sizes.join(", ") : "");
         const edit = document.createElement("button"); edit.className = "admin-button"; edit.type = "button"; edit.textContent = "Edit product";
         const del = document.createElement("button"); del.className = "admin-button danger"; del.type = "button"; del.textContent = "Delete product";
         del.onclick = async () => {
@@ -386,7 +388,7 @@ function renderSaved() {
     });
 }
 function openEditor(card, p) {
-    const model = { name: p.name, category: p.category, subcategory: p.subcategory, salePrice: p.salePrice, description: p.description || "", sizes: (Array.isArray(p.sizes) && p.sizes.length) ? p.sizes.join(", ") : "S, M, L, XL", options: (p.options || []).join(", ") };
+    const model = { name: p.name, category: p.category, subcategory: p.subcategory, salePrice: p.salePrice, description: p.description || "", sizes: (Array.isArray(p.sizes) && p.sizes.length) ? p.sizes.join(", ") : (hasDesc(p.category) ? "S, M, L, XL" : ""), options: (p.options || []).join(", ") };
     model.images = (Array.isArray(p.images) && p.images.length) ? p.images.slice() : (p.image ? [p.image] : []);
     model.newFiles = [];
     const save = document.createElement("button"); save.className = "admin-button"; save.type = "button"; save.textContent = "Save changes";
@@ -421,7 +423,7 @@ function openEditor(card, p) {
             const added = model.newFiles.length ? await cloud.uploadImages(model.newFiles) : [];
             const images = [...model.images, ...added];
             if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("Too many photos for one product. Remove a few.");
-            const data = { name: model.name.trim(), category: model.category, subcategory: model.subcategory, salePrice: Number(model.salePrice), description: hasDesc(model.category) ? model.description.trim() : "", sizes: hasDesc(model.category) ? optList(model.sizes) : [], options: optList(model.options), image: images[0], images };
+            const data = { name: model.name.trim(), category: model.category, subcategory: model.subcategory, salePrice: Number(model.salePrice), description: hasDesc(model.category) ? model.description.trim() : "", sizes: optList(model.sizes), options: optList(model.options), image: images[0], images };
             await cloud.saveProduct(p.id, data);
             Object.assign(p, data);
             statusBox.textContent = "Changes saved.";
@@ -434,7 +436,7 @@ async function loadSaved() { saved = (await cloud.listProducts()).map((p) => ({ 
 $("addPhotos").onclick = () => {
     const files = [...$("photoFiles").files].filter((f) => f.type.startsWith("image/"));
     if (!files.length) { statusBox.textContent = "Please choose one or more pictures first."; return; }
-    const blank = (list) => ({ draftId: nextDraftId++, files: list, name: list[0].name.replace(/\.[^.]+$/, ""), category: "Accessories", subcategory: "Rings", salePrice: "", description: "", sizes: "S, M, L, XL", options: "" });
+    const blank = (list) => ({ draftId: nextDraftId++, files: list, name: list[0].name.replace(/\.[^.]+$/, ""), category: "Accessories", subcategory: "Rings", salePrice: "", description: "", sizes: "", options: "" });
     if ($("oneProduct").checked) drafts.push(blank(files));
     else files.forEach((f) => drafts.push(blank([f])));
     renderDrafts();
@@ -457,7 +459,7 @@ $("saveProducts").onclick = async () => {
         n = 0;
         for (const { p, images } of prepared) {
             statusBox.textContent = "Saving " + (++n) + " of " + prepared.length + "…";
-            await cloud.saveProduct(null, { name: p.name.trim(), category: p.category, subcategory: p.subcategory, salePrice: Number(p.salePrice), description: hasDesc(p.category) ? p.description.trim() : "", sizes: hasDesc(p.category) ? optList(p.sizes) : [], options: optList(p.options), image: images[0], images, createdAt: Date.now() + n });
+            await cloud.saveProduct(null, { name: p.name.trim(), category: p.category, subcategory: p.subcategory, salePrice: Number(p.salePrice), description: hasDesc(p.category) ? p.description.trim() : "", sizes: optList(p.sizes), options: optList(p.options), image: images[0], images, createdAt: Date.now() + n });
         }
         drafts = []; renderDrafts(); $("photoFiles").value = "";
         await loadSaved();

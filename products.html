@@ -347,9 +347,9 @@
             descLine.textContent = showDesc ? product.description : "";
             descLine.hidden = !showDesc;
 
-            const showSizes = /^(men|women)$/i.test(String(product.category || "").trim());
-            const sizeList = showSizes && Array.isArray(product.sizes) ? product.sizes.filter(Boolean) : [];
-            const skipOptions = showSizes && !(Array.isArray(product.options) && product.options.length);
+            const isMenWomen = /^(men|women)$/i.test(String(product.category || "").trim());
+            const sizeList = Array.isArray(product.sizes) ? product.sizes.filter(Boolean) : [];
+            const skipOptions = isMenWomen && !(Array.isArray(product.options) && product.options.length);
 
             const optionList = Array.isArray(product.options) && product.options.length
                 ? product.options
