@@ -2281,3 +2281,25 @@ mark.search-hit.current { background: var(--brown); color: #fff; box-shadow: 0 0
 /* swipe gallery inside the product cards of products.html */
 .saved-product-card .swipe-gallery { height: 240px; background: var(--sand); border-radius: 6px; overflow: hidden; }
 @media (max-width: 650px) { .saved-product-card .swipe-gallery { height: 160px; } }
+
+
+/* =====================================================================
+   EVANA LUXE — size boxes + cart size/description line (keep at the END)
+   ===================================================================== */
+.size-picker { margin: 0 0 12px; text-align: center; }
+.size-title { margin-bottom: 6px; color: var(--brown); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+.size-boxes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.size-box {
+    min-width: 42px;
+    padding: 8px 10px;
+    background: #fff;
+    color: var(--ink);
+    border: 1px solid var(--caramel);
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease;
+}
+.size-box:hover { border-color: var(--brown); }
+.size-box.selected { background: var(--brown); color: #fff; border-color: var(--brown); }
+.cart-item .cart-item-extra { color: var(--muted); font-size: 12px; margin: 2px 0 8px; overflow-wrap: anywhere; }
