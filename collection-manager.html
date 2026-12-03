@@ -109,6 +109,10 @@
         </div>
       </div>
 
+      <label for="sizes">Sizes — the customer taps one box (separate with commas)</label>
+      <input id="sizes" placeholder="S, M, L, XL, XXL, 5XL, 8XL">
+      <p class="hint">Leave empty for no sizes. Applies to all items added at once.</p>
+
       <label for="photos">Photos (select several at once, or pick more again to add to the list)</label>
       <input type="file" id="photos" accept="image/*" multiple>
       <label class="one"><input type="checkbox" id="oneItem"> All selected photos are ONE item (customers swipe between them)</label>
@@ -247,6 +251,7 @@ $("saveBtn").addEventListener("click", async function () {
     if (!isFinite(pr) || pr < 0) { say("msg", "Type a valid price for every item.", "err"); return; }
   }
   const options = optList($("options").value);
+  const sizes = optList($("sizes").value);
   btn.disabled = true;
   try {
     const prepared = [];
@@ -259,7 +264,7 @@ $("saveBtn").addEventListener("click", async function () {
     for (let i = 0; i < gs.length; i++) {
       say("msg", "Saving " + (i + 1) + " of " + gs.length + "…");
       await cloud.saveCollectionItem(null, {
-        category, tag: $("tag").value.trim(), optionLabel: $("optionLabel").value.trim(), options,
+        category, tag: $("tag").value.trim(), optionLabel: $("optionLabel").value.trim(), options, sizes,
         name: gs[i][0].name.trim(), price: parseFloat(gs[i][0].price),
         description: wantsDesc(category) ? String(gs[i][0].desc || "").trim() : "",
         image: prepared[i][0], images: prepared[i], createdAt: Date.now() + i
@@ -359,6 +364,7 @@ function openEditor(card, it) {
   const fOptLabel = field("Dropdown title (optional)", it.optionLabel || "");
   const fOpts = field("Options (separate with commas — leave empty for no dropdown)", (it.options || []).join(", "));
 
+  const fSizes = field("Sizes — customer taps one box (separate with commas, e.g. S, M, L, XL, XXL — leave empty for none)", (it.sizes || []).join(", "));
   const fDesc = field("Description (Men and Women only)", it.description || "");
   const syncDesc = () => { fDesc.label.style.display = wantsDesc(fCat.input.value) ? "" : "none"; };
   fCat.input.addEventListener("input", syncDesc); syncDesc();
@@ -366,6 +372,7 @@ function openEditor(card, it) {
   const row1 = document.createElement("div"); row1.className = "row2"; row1.append(fName.label, fPrice.label);
   const row2 = document.createElement("div"); row2.className = "row2"; row2.append(fCat.label, fTag.label);
   const row3 = document.createElement("div"); row3.className = "row2"; row3.append(fOptLabel.label, fOpts.label);
+  const row4 = document.createElement("div"); row4.append(fSizes.label);
 
   const save = document.createElement("button"); save.type = "button"; save.textContent = "Save changes";
   const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "light"; cancel.textContent = "Cancel";
@@ -388,7 +395,7 @@ function openEditor(card, it) {
       const fresh = added.length ? await cloud.uploadImages(added.map((a) => a.file)) : [];
       const images = [...kept, ...fresh];
       if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("Too many photos for one item. Remove a few.");
-      const data = { name, price, category, description: wantsDesc(category) ? fDesc.input.value.trim() : "", tag: fTag.input.value.trim(), optionLabel: fOptLabel.input.value.trim(), options: optList(fOpts.input.value), image: images[0], images };
+      const data = { name, price, category, description: wantsDesc(category) ? fDesc.input.value.trim() : "", tag: fTag.input.value.trim(), optionLabel: fOptLabel.input.value.trim(), options: optList(fOpts.input.value), sizes: optList(fSizes.input.value), image: images[0], images };
       await cloud.saveCollectionItem(it.id, data);
       Object.assign(it, data);
       added.forEach((a) => URL.revokeObjectURL(a.url));
@@ -397,7 +404,7 @@ function openEditor(card, it) {
     } catch (e) { fail("Could not save: " + (e && e.message ? e.message : e)); save.disabled = false; }
   });
 
-  card.replaceChildren(photosBox, count, addLabel, row1, row2, row3, fDesc.label, save, cancel, msg);
+  card.replaceChildren(photosBox, count, addLabel, row1, row2, row3, row4, fDesc.label, save, cancel, msg);
   redraw();
 }
 
@@ -419,7 +426,7 @@ function renderSaved() {
     const nm = document.createElement("div"); nm.textContent = it.name;
     const pr = document.createElement("div"); pr.textContent = "$ " + Number(it.price).toFixed(2);
     const op = document.createElement("div"); op.className = "opts";
-    op.textContent = (it.options && it.options.length) ? "Options: " + it.options.join(", ") : "No options";
+    op.textContent = ((it.options && it.options.length) ? "Options: " + it.options.join(", ") : "No options") + ((it.sizes && it.sizes.length) ? " · Sizes: " + it.sizes.join(", ") : "");
     const edit = document.createElement("button"); edit.type = "button"; edit.className = "light"; edit.textContent = "Edit";
     edit.addEventListener("click", () => openEditor(card, it));
     const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Delete";

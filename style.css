@@ -2306,3 +2306,62 @@ mark.search-hit.current { background: var(--brown); color: #fff; box-shadow: 0 0
 
 /* VIEW MY BAG button removed everywhere (cart opens from the header bag icon) */
 .diamond-cart-button, #doneButton { display: none !important; }
+
+
+/* =====================================================================
+   EVANA LUXE — banner slideshow + horizontal phone menu (keep at the END)
+   ===================================================================== */
+.hero-image-only .hero-banner { position: relative; overflow: hidden; }
+.hero-slides { position: absolute; inset: 0; z-index: 0; }
+.hero-slide {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    opacity: 0;
+    transform: scale(1.06);
+    transition: opacity 1.2s ease, transform 6s ease-out;
+}
+.hero-slide.is-on { opacity: 1; transform: scale(1); }
+.hero-banner > span:not(.hero-slides) { position: relative; z-index: 2; }
+/* once pictures load, dark veil + light text so the words stay readable */
+.hero-banner.has-slides::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(rgba(30, 18, 10, 0.45), rgba(30, 18, 10, 0.55));
+}
+.hero-banner.has-slides .hero-banner-eyebrow { color: #f3e2c8; }
+.hero-banner.has-slides .hero-banner-title { color: #fff; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5); }
+.hero-banner.has-slides .hero-banner-sub { color: #f6ecdd; }
+.hero-banner.has-slides .hero-banner-line { background: #e9d3b8; }
+@media (prefers-reduced-motion: reduce) { .hero-slide { transition: opacity .01s; transform: none; } }
+
+/* Phone: About · Home · Showroom stay in ONE row; search, bag and cart icons on the right */
+@media (max-width: 760px) {
+    .site-header { flex-wrap: nowrap; justify-content: space-between; gap: 6px; padding: 8px 3%; }
+    .menu-toggle { display: none !important; }
+    .main-navigation,
+    .main-navigation.is-open {
+        position: static;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 14px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .main-navigation::-webkit-scrollbar { display: none; }
+    .main-navigation a { padding: 8px 2px; border: 0; font-size: 12px; letter-spacing: .5px; white-space: nowrap; }
+    .nav-dropdown { display: flex; padding: 0; }
+    .nav-submenu { display: none !important; }   /* categories are on the Showroom page */
+    .header-actions { margin-left: auto; order: 3; flex: 0 0 auto; }
+    .header-icon-button { width: 34px; height: 36px; }
+}

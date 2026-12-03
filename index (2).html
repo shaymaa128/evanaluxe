@@ -19,6 +19,7 @@
 
         <section class="hero-image-only" id="home">
             <a href="collection.html" class="hero-banner" aria-label="Discover New collection">
+                <span class="hero-slides" id="heroSlides" aria-hidden="true"></span>
                 <span class="hero-banner-eyebrow">LUXURY 18K GOLD DIPPED ACCESSORIES</span>
                 <span class="hero-banner-title">EVANA LUXE</span>
                 <span class="hero-banner-line"></span>
@@ -84,6 +85,48 @@
         <p class="copyright">© 2026 Evana Luxe</p>
     </footer>
    <script src="extras.js"></script>
+   <script>
+   /* Banner slideshow: pictures slide1..slide4 from the images folder (any common extension) */
+   (function () {
+       var box = document.getElementById("heroSlides");
+       if (!box) return;
+       var exts = ["jpg", "jpeg", "png", "webp", "JPG", "JPEG", "PNG"];
+       var bases = ["slide", "slides", "Slide", "Slides"];
+       function find(n, done) {
+           var list = [];
+           bases.forEach(function (b) { exts.forEach(function (e) { list.push("images/" + b + n + "." + e); }); });
+           (function next(i) {
+               if (i >= list.length) { done(null); return; }
+               var img = new Image();
+               img.onload = function () { done(list[i]); };
+               img.onerror = function () { next(i + 1); };
+               img.src = list[i];
+           })(0);
+       }
+       var found = [], pending = 4;
+       for (var n = 1; n <= 4; n++) (function (n) {
+           find(n, function (url) { found[n - 1] = url; if (--pending === 0) start(); });
+       })(n);
+       function start() {
+           var urls = found.filter(Boolean);
+           if (!urls.length) return;
+           urls.forEach(function (u, i) {
+               var d = document.createElement("span");
+               d.className = "hero-slide" + (i === 0 ? " is-on" : "");
+               d.style.backgroundImage = "url('" + u + "')";
+               box.appendChild(d);
+           });
+           document.querySelector(".hero-banner").classList.add("has-slides");
+           if (urls.length < 2) return;
+           var slides = box.children, cur = 0;
+           setInterval(function () {
+               slides[cur].classList.remove("is-on");
+               cur = (cur + 1) % slides.length;
+               slides[cur].classList.add("is-on");
+           }, 4500);
+       }
+   })();
+   </script>
    
 </body>
 </html>
