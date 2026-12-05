@@ -129,6 +129,7 @@
     <p class="hint">These are live on the collection page for every customer right after saving. Tap Edit to change name, price, category, options or photos.</p>
     <button id="clearAllBtn" type="button" class="danger">DELETE ALL PRODUCTS</button>
     <p class="msg" id="clearMsg"></p>
+    <div id="catClearBtns"></div>
     <p class="hint" id="savedCount"></p>
     <div class="grid" id="saved"></div>
   </div>
@@ -431,6 +432,21 @@ function renderSaved() {
     const p = document.createElement("p"); p.textContent = "No saved items yet."; grid.append(p);
   }
   const cats = {};
+  // one "delete all" button for each category (section) on its own
+  const catBox = $("catClearBtns"); catBox.replaceChildren();
+  const byCat = {};
+  saved.forEach((it) => { (byCat[it.category] = byCat[it.category] || []).push(it); });
+  Object.keys(byCat).forEach((c) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "danger";
+    b.textContent = "DELETE ALL IN " + c + " (" + byCat[c].length + ")";
+    b.addEventListener("click", async () => {
+      if (!confirm("Delete ALL " + byCat[c].length + " items in \"" + c + "\"? This cannot be undone.")) return;
+      try { await cloud.deleteCollectionMany(byCat[c].map((x) => x.id)); await loadSaved(); say("clearMsg", "All items in " + c + " were deleted.", "ok"); }
+      catch (e) { say("clearMsg", "Could not delete: " + (e && e.message ? e.message : e), "err"); }
+    });
+    catBox.append(b);
+  });
   saved.forEach((it) => {
     cats[it.category] = true;
     const card = document.createElement("div"); card.className = "card";
