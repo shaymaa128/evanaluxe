@@ -367,6 +367,20 @@ function renderSaved() {
         };
         clearBox.appendChild(b);
     });
+    // clear all inside one subcategory (e.g. Men's Shoes, Rings) - only subcategories that have products
+    CATEGORIES.forEach((cat) => (SUBCATEGORIES[cat] || []).forEach((sub) => {
+        const items = saved.filter((p) => p.category === cat && (p.subcategory || "Other") === sub);
+        if (!items.length) return;
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "admin-button light";
+        b.textContent = "Clear " + cat + " → " + sub + " (" + items.length + ")";
+        b.onclick = async () => {
+            if (!confirm("Delete ALL " + items.length + " products in \"" + cat + " → " + sub + "\"? This cannot be undone.")) return;
+            try { await cloud.deleteMany(items.map((p) => p.id)); await loadSaved(); statusBox.textContent = "All products in " + cat + " → " + sub + " were deleted."; }
+            catch (e) { statusBox.textContent = "Could not clear: " + e.message; }
+        };
+        clearBox.appendChild(b);
+    }));
     $("savedCount").textContent = saved.length + " product(s) in total";
     list.forEach((p) => {
         const card = document.createElement("div"); card.className = "admin-card";
