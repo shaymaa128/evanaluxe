@@ -280,6 +280,7 @@
         <p class="copyright">©️ 2026 Evana Luxe</p>
     </footer>
 
+    <script src="colors.js"></script>
     <script src="pager.js"></script>
     <script>
     document.addEventListener("DOMContentLoaded", async () => {
@@ -349,7 +350,9 @@
 
             const isMenWomen = /^(men|women)$/i.test(String(product.category || "").trim());
             const sizeList = Array.isArray(product.sizes) ? product.sizes.filter(Boolean) : [];
-            const skipOptions = isMenWomen && !(Array.isArray(product.options) && product.options.length);
+            const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
+            // products with color circles do not need the "Option 1/2/3" dropdown
+            const skipOptions = (isMenWomen || hasColors) && !(Array.isArray(product.options) && product.options.length);
 
             const optionList = Array.isArray(product.options) && product.options.length
                 ? product.options
@@ -414,6 +417,8 @@
             if (sizeBox) card.append(sizeBox);
             if (!skipOptions) card.append(optionLabel);
             card.append(addButton);
+            // color circles: tap one and the pictures slide to the picture of that color
+            if (hasColors && window.EvanaColors) EvanaColors.mount(card, product.colors, addButton, sizeBox || (skipOptions ? addButton : optionLabel));
             return card;
         }
 

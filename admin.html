@@ -200,6 +200,7 @@ if (location.protocol === "file:") {
 </script>
 <script type="module">
 import * as cloud from "./cloud.js";
+import { colorEditor, cleanColors, dropPhoto, urlOf } from "./colors-admin.js";
 
 const CATEGORIES = ["Accessories","18K Gold Dipped Accessories","Perfumes","Bags","Men's Collection","Men","Women"];
 const SUBCATEGORIES = {
@@ -275,7 +276,9 @@ function editorFields(model) {
         syncSizes();
     };
     subcategory.input.onchange = () => model.subcategory = subcategory.input.value;
-    return [name.label, category.label, subcategory.label, price.label, desc.label, sizes.label, options.label];
+    const cc = colorEditor(model, () => (model.getUrls ? model.getUrls() : []));
+    model.refreshColors = cc.refresh;
+    return [name.label, category.label, subcategory.label, price.label, desc.label, sizes.label, options.label, cc.el];
 }
 function validate(p) {
     if (!String(p.name || "").trim()) return "Every product needs a name.";
@@ -310,7 +313,8 @@ function renderDrafts() {
     const box = $("draftProducts"); box.replaceChildren();
     drafts.forEach((product) => {
         const card = document.createElement("div"); card.className = "admin-card";
-        const preview = photoStrip(product.files.map((f) => URL.createObjectURL(f)), "Preview");
+        product.getUrls = () => product.files.map(urlOf);
+        const preview = photoStrip(product.getUrls(), "Preview");
         const remove = document.createElement("button");
         remove.type = "button"; remove.className = "admin-button"; remove.textContent = "Remove from upload";
         remove.onclick = () => { drafts = drafts.filter((d) => d.draftId !== product.draftId); renderDrafts(); };
@@ -372,7 +376,7 @@ function renderSaved() {
         const cp = document.createElement("p"); const nPics = (Array.isArray(p.images) && p.images.length) || 1;
         cp.textContent = p.category + " → " + (p.subcategory || "Other") + (nPics > 1 ? " · " + nPics + " photos (swipe)" : "");
         const d = document.createElement("p"); d.className = "desc";
-        d.textContent = (p.description && hasDesc(p.category) ? p.description + " · " : "") + (p.options && p.options.length ? "Options: " + p.options.join(", ") : "No options") + (hasDesc(p.category) && p.sizes && p.sizes.length ? " · Sizes: " + p.sizes.join(", ") : "");
+        d.textContent = (p.description && hasDesc(p.category) ? p.description + " · " : "") + (p.options && p.options.length ? "Options: " + p.options.join(", ") : "No options") + (hasDesc(p.category) && p.sizes && p.sizes.length ? " · Sizes: " + p.sizes.join(", ") : "") + (p.colors && p.colors.length ? " · Colors: " + p.colors.map((c) => c.name || c.hex).join(", ") : "");
         const edit = document.createElement("button"); edit.className = "admin-button"; edit.type = "button"; edit.textContent = "Edit product";
         const del = document.createElement("button"); del.className = "admin-button danger"; del.type = "button"; del.textContent = "Delete product";
         del.onclick = async () => {
@@ -386,20 +390,23 @@ function renderSaved() {
     });
 }
 function openEditor(card, p) {
-    const model = { name: p.name, category: p.category, subcategory: p.subcategory, salePrice: p.salePrice, description: p.description || "", sizes: (Array.isArray(p.sizes) && p.sizes.length) ? p.sizes.join(", ") : "S, M, L, XL", options: (p.options || []).join(", ") };
+    const model = { name: p.name, category: p.category, subcategory: p.subcategory, salePrice: p.salePrice, description: p.description || "", sizes: (Array.isArray(p.sizes) && p.sizes.length) ? p.sizes.join(", ") : "S, M, L, XL", options: (p.options || []).join(", "), colors: (Array.isArray(p.colors) ? p.colors : []).map((c) => ({ ...c })) };
     model.images = (Array.isArray(p.images) && p.images.length) ? p.images.slice() : (p.image ? [p.image] : []);
     model.newFiles = [];
+    model.getUrls = () => [...model.images, ...model.newFiles.map(urlOf)];
     const save = document.createElement("button"); save.className = "admin-button"; save.type = "button"; save.textContent = "Save changes";
     const cancel = document.createElement("button"); cancel.className = "admin-button light"; cancel.type = "button"; cancel.textContent = "Cancel";
 
     const photosBox = document.createElement("div");
     const redrawPhotos = () => {
-        const urls = [...model.images, ...model.newFiles.map((f) => URL.createObjectURL(f))];
+        const urls = model.getUrls();
         photosBox.replaceChildren(photoStrip(urls, p.name, (i) => {
             if (i < model.images.length) model.images.splice(i, 1);
             else model.newFiles.splice(i - model.images.length, 1);
+            dropPhoto(model.colors, i);
             redrawPhotos();
         }));
+        if (model.refreshColors) model.refreshColors();
     };
     redrawPhotos();
     const addLabel = document.createElement("label"); addLabel.textContent = "Add more photos (customers swipe between them)";
@@ -421,7 +428,7 @@ function openEditor(card, p) {
             const added = model.newFiles.length ? await cloud.uploadImages(model.newFiles) : [];
             const images = [...model.images, ...added];
             if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("Too many photos for one product. Remove a few.");
-            const data = { name: model.name.trim(), category: model.category, subcategory: model.subcategory, salePrice: Number(model.salePrice), description: hasDesc(model.category) ? model.description.trim() : "", sizes: hasDesc(model.category) ? optList(model.sizes) : [], options: optList(model.options), image: images[0], images };
+            const data = { name: model.name.trim(), category: model.category, subcategory: model.subcategory, salePrice: Number(model.salePrice), description: hasDesc(model.category) ? model.description.trim() : "", sizes: hasDesc(model.category) ? optList(model.sizes) : [], options: optList(model.options), colors: cleanColors(model.colors, images.length), image: images[0], images };
             await cloud.saveProduct(p.id, data);
             Object.assign(p, data);
             statusBox.textContent = "Changes saved.";
@@ -434,7 +441,7 @@ async function loadSaved() { saved = (await cloud.listProducts()).map((p) => ({ 
 $("addPhotos").onclick = () => {
     const files = [...$("photoFiles").files].filter((f) => f.type.startsWith("image/"));
     if (!files.length) { statusBox.textContent = "Please choose one or more pictures first."; return; }
-    const blank = (list) => ({ draftId: nextDraftId++, files: list, name: list[0].name.replace(/\.[^.]+$/, ""), category: "Accessories", subcategory: "Rings", salePrice: "", description: "", sizes: "S, M, L, XL", options: "" });
+    const blank = (list) => ({ draftId: nextDraftId++, files: list, name: list[0].name.replace(/\.[^.]+$/, ""), category: "Accessories", subcategory: "Rings", salePrice: "", description: "", sizes: "S, M, L, XL", options: "", colors: [] });
     if ($("oneProduct").checked) drafts.push(blank(files));
     else files.forEach((f) => drafts.push(blank([f])));
     renderDrafts();
@@ -457,7 +464,7 @@ $("saveProducts").onclick = async () => {
         n = 0;
         for (const { p, images } of prepared) {
             statusBox.textContent = "Saving " + (++n) + " of " + prepared.length + "…";
-            await cloud.saveProduct(null, { name: p.name.trim(), category: p.category, subcategory: p.subcategory, salePrice: Number(p.salePrice), description: hasDesc(p.category) ? p.description.trim() : "", sizes: hasDesc(p.category) ? optList(p.sizes) : [], options: optList(p.options), image: images[0], images, createdAt: Date.now() + n });
+            await cloud.saveProduct(null, { name: p.name.trim(), category: p.category, subcategory: p.subcategory, salePrice: Number(p.salePrice), description: hasDesc(p.category) ? p.description.trim() : "", sizes: hasDesc(p.category) ? optList(p.sizes) : [], options: optList(p.options), colors: cleanColors(p.colors, images.length), image: images[0], images, createdAt: Date.now() + n });
         }
         drafts = []; renderDrafts(); $("photoFiles").value = "";
         await loadSaved();
@@ -508,7 +515,7 @@ function renderOrders(list) {
         (o.items || []).forEach((it) => {
             const row = document.createElement("span"); row.style.cssText = "display:flex;gap:8px;align-items:center;width:100%;margin-bottom:6px";
             if (it.thumb) { const im = document.createElement("img"); im.src = it.thumb; im.alt = it.name; im.style.cssText = "width:52px;height:52px;object-fit:cover;border-radius:6px"; row.append(im); }
-            const t = document.createElement("span"); t.textContent = it.quantity + " × " + it.name + (it.size ? " (Size: " + it.size + ")" : "") + " — $" + Number(it.price).toFixed(2); row.append(t);
+            const t = document.createElement("span"); t.textContent = it.quantity + " × " + it.name + (it.color ? " (Color: " + it.color + ")" : "") + (it.size ? " (Size: " + it.size + ")" : "") + " — $" + Number(it.price).toFixed(2); row.append(t);
             items.append(row);
         });
         card.append(h, who, items);
