@@ -306,7 +306,7 @@
                 line.textContent = `${money(item.price)} x ${item.quantity} = ${money(item.price * item.quantity)}`;
                 const extra = document.createElement("p");
                 extra.className = "cart-item-extra";
-                extra.textContent = [item.size ? `Size: ${item.size}` : "", item.description || ""].filter(Boolean).join(" · ");
+                extra.textContent = [item.color ? `Color: ${item.color}` : "", item.size ? `Size: ${item.size}` : "", item.description || ""].filter(Boolean).join(" · ");
                 const actions = document.createElement("div");
                 actions.className = "cart-item-actions";
                 const minus = document.createElement("button");
@@ -352,8 +352,13 @@
        text (from the cloud) are shrunk to a small thumbnail so the cart stays light. */
     function getProductImage(button) {
         const card = button.closest(".product-card, .saved-product-card, article");
-        const img = card && card.querySelector("img");
-        const src = button.dataset.image || (img && (img.currentSrc || img.getAttribute("src"))) || "";
+        // picture of the chosen color (if the product has colors), otherwise the first picture
+        const slides = card ? [...card.querySelectorAll(".swipe-slide img")] : [];
+        const ci = button.dataset.colorImage;
+        const chosen = (ci !== undefined && ci !== "" && slides[Number(ci)]) || null;
+        const img = chosen || (card && card.querySelector("img"));
+        const src = (chosen && (chosen.currentSrc || chosen.getAttribute("src"))) ||
+            button.dataset.image || (img && (img.currentSrc || img.getAttribute("src"))) || "";
         if (!src) return "";
         if (!src.startsWith("data:")) return src;
         try {
@@ -382,6 +387,7 @@
         const name = choice ? `${baseName} - ${choice}` : baseName;
         const price = Number.parseFloat(button.dataset.price);
         const size = button.dataset.size || "";
+        const color = button.dataset.color || "";
         const description = button.dataset.description || "";
 
         if (button.dataset.needsSize === "1" && !size) {
@@ -395,14 +401,14 @@
         }
 
         const image = getProductImage(button);
-        const key = `${name}|${size}`.toLowerCase();
+        const key = `${name}|${size}|${color}`.toLowerCase();
         const existing = cart.get(key);
 
         if (existing) {
             existing.quantity += 1;
             if (!existing.image && image) existing.image = image;
         } else {
-            cart.set(key, { name, price, quantity: 1, image, size, description });
+            cart.set(key, { name, price, quantity: 1, image, size, color, description });
         }
         renderCart();
 
@@ -543,6 +549,7 @@
         order.items.forEach((item, index) => {
             lines.push(
                 `${index + 1}. ${item.name}`,
+                ...(item.color ? [`   Color: ${item.color}`] : []),
                 ...(item.size ? [`   Size: ${item.size}`] : []),
                 ...(item.description ? [`   ${item.description}`] : []),
                 `   ${item.quantity} x ${money(item.price)} = ${money(item.price * item.quantity)}`
@@ -624,7 +631,7 @@
 
         order.items.forEach((item, index) => {
             const nameLines = doc.splitTextToSize(item.name, 80);
-            const detail = [item.size ? `Size: ${item.size}` : "", item.description || ""].filter(Boolean).join(" - ");
+            const detail = [item.color ? `Color: ${item.color}` : "", item.size ? `Size: ${item.size}` : "", item.description || ""].filter(Boolean).join(" - ");
             const detailLines = detail ? doc.splitTextToSize(detail, 80).slice(0, 4) : [];
             const rowHeight = Math.max((nameLines.length + detailLines.length) * 5 + 4, 21);
             if (y + rowHeight > BOTTOM) {
@@ -731,7 +738,7 @@
 
         try {
             const items = await Promise.all([...cart.values()].map(async (item) => ({
-                name: item.name, price: item.price, quantity: item.quantity, size: item.size || "", description: item.description || "", thumb: await toThumb(item.image)
+                name: item.name, price: item.price, quantity: item.quantity, size: item.size || "", color: item.color || "", description: item.description || "", thumb: await toThumb(item.image)
             })));
             const customer = { name, address, phone };
             if (email) customer.email = email;

@@ -42,6 +42,7 @@
     </footer>
 
     <!-- Items come from the cloud (collection-manager.html, works on your phone). collection-data.js is only a fallback. -->
+    <script src="colors.js"></script>
     <script src="pager.js"></script>
     <script type="module">
     import * as cloud from "./cloud.js";
@@ -86,6 +87,7 @@
             info.appendChild(desc);
         }
 
+        let optionsLabel = null;
         if (item.options && item.options.length) {
             const label = document.createElement("label");
             label.className = "option-label";
@@ -101,6 +103,7 @@
             });
             label.appendChild(select);
             info.appendChild(label);
+            optionsLabel = label;
         }
 
         // Same button the shop uses, so script.js adds it to the SAME cart
@@ -112,6 +115,9 @@
         button.dataset.price = String(item.price);
         button.textContent = "Add to Cart";
         info.appendChild(button);
+
+        // color circles: tap one and the pictures slide to the picture of that color
+        if (item.colors && item.colors.length && window.EvanaColors) EvanaColors.mount(card, item.colors, button, optionsLabel || button);
 
         card.append(imageBox, info);
         return card;

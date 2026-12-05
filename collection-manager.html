@@ -145,6 +145,7 @@ if (location.protocol === "file:") {
 </script>
 <script type="module">
 import * as cloud from "./cloud.js";
+import { colorEditor, cleanColors, dropPhoto } from "./colors-admin.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_PHOTOS_PER_ITEM = 6;
@@ -188,8 +189,14 @@ function groups() {
 function removePending(entry) {
   const i = pending.indexOf(entry);
   if (i < 0) return;
-  // in "one item" mode the name and price live on the first photo: hand them to the next one
-  if (i === 0 && pending.length > 1) { pending[1].name = pending[0].name; pending[1].price = pending[0].price; pending[1].desc = pending[0].desc; }
+  // in "one item" mode the name, price and colors live on the first photo: hand them to the next one
+  if ($("oneItem").checked) {
+    if (i === 0 && pending.length > 1) {
+      pending[1].name = pending[0].name; pending[1].price = pending[0].price; pending[1].desc = pending[0].desc;
+      pending[1].colors = pending[0].colors || [];
+      dropPhoto(pending[1].colors, 0);
+    } else if (i > 0) dropPhoto(pending[0].colors, i);
+  }
   URL.revokeObjectURL(entry.url);
   pending.splice(i, 1);
   renderRows();
@@ -220,6 +227,10 @@ function renderRows() {
       row.append(desc);
     }
     row.append(s);
+    first.colors = first.colors || [];
+    const cc = colorEditor(first, () => g.map((p) => p.url));
+    cc.el.style.gridColumn = "1 / -1";
+    row.append(cc.el);
     box.append(row);
   });
 }
@@ -267,7 +278,7 @@ $("saveBtn").addEventListener("click", async function () {
         category, tag: $("tag").value.trim(), optionLabel: $("optionLabel").value.trim(), options, sizes,
         name: gs[i][0].name.trim(), price: parseFloat(gs[i][0].price),
         description: wantsDesc(category) ? String(gs[i][0].desc || "").trim() : "",
-        image: prepared[i][0], images: prepared[i], createdAt: Date.now() + i
+        colors: cleanColors(gs[i][0].colors, prepared[i].length), image: prepared[i][0], images: prepared[i], createdAt: Date.now() + i
       });
     }
     say("msg", gs.length + " item(s) saved. They are now on the collection page.", "ok");
@@ -335,6 +346,8 @@ function openEditor(card, it) {
   const kept = picsOf(it).slice();      // photos already saved
   const added = [];                      // {file, url} new photos
   card.className = "card editing";
+  const model = { colors: (Array.isArray(it.colors) ? it.colors : []).map((c) => ({ ...c })) };
+  const cc = colorEditor(model, () => [...kept, ...added.map((a) => a.url)]);
 
   const photosBox = document.createElement("div");
   const redraw = () => {
@@ -342,8 +355,10 @@ function openEditor(card, it) {
     photosBox.replaceChildren(strip(urls, (i) => {
       if (i < kept.length) kept.splice(i, 1);
       else { URL.revokeObjectURL(added[i - kept.length].url); added.splice(i - kept.length, 1); }
+      dropPhoto(model.colors, i);
       redraw();
     }));
+    cc.refresh();
     count.textContent = urls.length + " photo(s)" + (urls.length > 1 ? " — customers swipe between them" : "") + ". Up to " + MAX_PHOTOS_PER_ITEM + ".";
   };
   const count = document.createElement("p"); count.className = "hint";
@@ -395,7 +410,7 @@ function openEditor(card, it) {
       const fresh = added.length ? await cloud.uploadImages(added.map((a) => a.file)) : [];
       const images = [...kept, ...fresh];
       if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("Too many photos for one item. Remove a few.");
-      const data = { name, price, category, description: wantsDesc(category) ? fDesc.input.value.trim() : "", tag: fTag.input.value.trim(), optionLabel: fOptLabel.input.value.trim(), options: optList(fOpts.input.value), sizes: optList(fSizes.input.value), image: images[0], images };
+      const data = { name, price, category, description: wantsDesc(category) ? fDesc.input.value.trim() : "", tag: fTag.input.value.trim(), optionLabel: fOptLabel.input.value.trim(), options: optList(fOpts.input.value), sizes: optList(fSizes.input.value), colors: cleanColors(model.colors, images.length), image: images[0], images };
       await cloud.saveCollectionItem(it.id, data);
       Object.assign(it, data);
       added.forEach((a) => URL.revokeObjectURL(a.url));
@@ -404,7 +419,7 @@ function openEditor(card, it) {
     } catch (e) { fail("Could not save: " + (e && e.message ? e.message : e)); save.disabled = false; }
   });
 
-  card.replaceChildren(photosBox, count, addLabel, row1, row2, row3, row4, fDesc.label, save, cancel, msg);
+  card.replaceChildren(photosBox, count, addLabel, row1, row2, row3, row4, fDesc.label, cc.el, save, cancel, msg);
   redraw();
 }
 
@@ -426,7 +441,7 @@ function renderSaved() {
     const nm = document.createElement("div"); nm.textContent = it.name;
     const pr = document.createElement("div"); pr.textContent = "$ " + Number(it.price).toFixed(2);
     const op = document.createElement("div"); op.className = "opts";
-    op.textContent = ((it.options && it.options.length) ? "Options: " + it.options.join(", ") : "No options") + ((it.sizes && it.sizes.length) ? " · Sizes: " + it.sizes.join(", ") : "");
+    op.textContent = ((it.options && it.options.length) ? "Options: " + it.options.join(", ") : "No options") + ((it.sizes && it.sizes.length) ? " · Sizes: " + it.sizes.join(", ") : "") + ((it.colors && it.colors.length) ? " · Colors: " + it.colors.map((c) => c.name || c.hex).join(", ") : "");
     const edit = document.createElement("button"); edit.type = "button"; edit.className = "light"; edit.textContent = "Edit";
     edit.addEventListener("click", () => openEditor(card, it));
     const del = document.createElement("button"); del.type = "button"; del.className = "danger"; del.textContent = "Delete";
