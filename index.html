@@ -17,6 +17,7 @@
     .cat-card { flex: 0 0 calc((100% - 48px) / 4); scroll-snap-align: start; display: block; overflow: hidden; background: #fff; border: 1px solid var(--tan, #dcc7b0); border-radius: 10px; text-align: center; transition: transform .25s ease, box-shadow .25s ease; }
     .cat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(107, 68, 40, .18); }
     .cat-card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--sand, #f6eee4); }
+    .cat-ph { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 5; padding: 16px; background: linear-gradient(160deg, #f6eee4, #dcc7b0); color: var(--mocha, #6b4428); font: normal 20px Georgia, serif; letter-spacing: 1px; }
     .cat-card span { display: block; padding: 13px 8px; color: var(--brown, #8b5a2b); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
     .cat-arrow { position: absolute; top: calc(50% - 26px); z-index: 2; width: 40px; height: 40px; padding: 0 0 4px; border: 1px solid var(--brown, #8b5a2b); border-radius: 50%; background: rgba(255, 253, 249, .95); color: var(--brown, #8b5a2b); font-size: 24px; line-height: 1; cursor: pointer; }
     .cat-arrow:hover { background: var(--brown, #8b5a2b); color: #fff; }
@@ -158,23 +159,23 @@
    </script>
    
    <script>
-   /* Category slider: one main picture per category.
-      Put the pictures in the images folder with these names (jpg, jpeg, png or webp):
-        cat-accessories, cat-gold, cat-perfumes, cat-bags, cat-mens,
-        cat-men-clothes, cat-men-shoes, cat-women-clothes, cat-women-shoes
-      A category with no picture of its own uses the first product picture from products.json,
-      and a category with no picture at all is simply not shown. */
+   /* Category slider: ALL categories are always shown. The picture of each one is taken from:
+        1) images/cat-xxxx.(jpg|png|webp)  <- your own main picture (names below)
+        2) the first product of that category (products.json, then your online product list)
+        3) a plain colored card with the category name
+      Own picture names: cat-accessories, cat-gold, cat-perfumes, cat-bags, cat-mens,
+      cat-men-clothes, cat-men-shoes, cat-women-clothes, cat-women-shoes */
    (function () {
        var CATEGORIES = [
-           { key: "accessories",   label: "Accessories",                 base: "images/cat-accessories",   from: "Accessories" },
-           { key: "brazilian",     label: "18K Gold Dipped Accessories", base: "images/cat-gold",          from: "18K Gold Dipped Accessories" },
-           { key: "perfumes",      label: "Perfumes",                    base: "images/cat-perfumes",      from: "Perfumes" },
-           { key: "bags",          label: "Bags",                        base: "images/cat-bags",          from: "Bags" },
-           { key: "mens",          label: "Men's Collection",            base: "images/cat-mens",          from: "Men's Collection" },
-           { key: "men-clothes",   label: "Men's Clothes",               base: "images/cat-men-clothes" },
-           { key: "men-shoes",     label: "Men's Shoes",                 base: "images/cat-men-shoes" },
-           { key: "women-clothes", label: "Women's Clothes",             base: "images/cat-women-clothes" },
-           { key: "women-shoes",   label: "Women's Shoes",               base: "images/cat-women-shoes" }
+           { key: "accessories",   label: "Accessories",                 base: "images/cat-accessories",   from: "Accessories",                 cloud: ["Accessories"] },
+           { key: "brazilian",     label: "18K Gold Dipped Accessories", base: "images/cat-gold",          from: "18K Gold Dipped Accessories", cloud: ["18K Gold Dipped Accessories", "Brazilian Gold Accessories"] },
+           { key: "perfumes",      label: "Perfumes",                    base: "images/cat-perfumes",      from: "Perfumes",                    cloud: ["Perfumes"] },
+           { key: "bags",          label: "Bags",                        base: "images/cat-bags",          from: "Bags",                        cloud: ["Bags", "Wallets", "Portemonnaies"] },
+           { key: "mens",          label: "Men's Collection",            base: "images/cat-mens",          from: "Men's Collection",            cloud: ["Men's Collection"] },
+           { key: "men-clothes",   label: "Men's Clothes",               base: "images/cat-men-clothes",   cloud: ["Men"],   sub: "Men's Clothes" },
+           { key: "men-shoes",     label: "Men's Shoes",                 base: "images/cat-men-shoes",     cloud: ["Men"],   sub: "Men's Shoes" },
+           { key: "women-clothes", label: "Women's Clothes",             base: "images/cat-women-clothes", cloud: ["Women"], sub: "Women's Clothes" },
+           { key: "women-shoes",   label: "Women's Shoes",               base: "images/cat-women-shoes",   cloud: ["Women"], sub: "Women's Shoes" }
        ];
        var EXTS = ["jpg", "jpeg", "png", "webp", "JPG", "PNG"];
        var section = document.getElementById("categories");
@@ -185,6 +186,19 @@
            .then(function (r) { return r.ok ? r.json() : []; })
            .catch(function () { return []; })
            .then(build);
+
+       function fromCloud(cat) {
+           if (!cat.cloud) return Promise.resolve("");
+           return import("./cloud.js").then(function (cloud) {
+               if (!cloud.configured || !cloud.firstProductImage) return "";
+               var i = 0;
+               function next() {
+                   if (i >= cat.cloud.length) return Promise.resolve("");
+                   return cloud.firstProductImage(cat.cloud[i++], cat.sub).then(function (url) { return url || next(); });
+               }
+               return next();
+           }).catch(function () { return ""; });
+       }
 
        function build(products) {
            var firstPicture = {};
@@ -206,20 +220,32 @@
                name.textContent = cat.label;
                link.append(img, name);
 
-               var n = 0;
+               var n = 0, triedCloud = false;
                img.addEventListener("error", function () {
                    n++;
-                   if (n < candidates.length) img.src = candidates[n];
-                   else { link.remove(); finish(); }
+                   if (n < candidates.length) { img.src = candidates[n]; return; }
+                   if (!triedCloud) {
+                       triedCloud = true;
+                       fromCloud(cat).then(function (url) {
+                           if (url) img.src = url;
+                           else placeholder();
+                       });
+                       return;
+                   }
+                   placeholder();
                });
+               function placeholder() {
+                   var ph = document.createElement("div");
+                   ph.className = "cat-ph";
+                   ph.textContent = cat.label;
+                   img.replaceWith(ph);
+               }
                img.src = candidates[0];
                track.appendChild(link);
            });
            section.hidden = false;
            start();
        }
-
-       function finish() { if (!track.children.length) section.hidden = true; }
 
        function step() {
            var card = track.firstElementChild;

@@ -97,6 +97,14 @@ export async function listProductsFor(names) {   // only the products of one cat
   return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
+export async function firstProductImage(category, subcategory) {   // one picture only (used by the category slider)
+  await init();
+  const parts = [fb.store.where("category", "==", category)];
+  if (subcategory) parts.push(fb.store.where("subcategory", "==", subcategory));
+  const snap = await fb.store.getDocs(fb.store.query(fb.store.collection(fb.db, "products"), ...parts, fb.store.limit(1)));
+  const d = snap.docs[0] && snap.docs[0].data();
+  return d ? (d.image || (Array.isArray(d.images) && d.images[0]) || "") : "";
+}
 export async function saveProduct(id, data) {
   await init();
   productsCache = null;
