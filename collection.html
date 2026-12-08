@@ -79,8 +79,8 @@
 
         info.append(tag, title, price);
 
-        // description: only for the Men and Women categories
-        if (item.description && /^(men|women)$/i.test(String(item.category || "").trim())) {
+        // optional description (written in the collection manager)
+        if (String(item.description || "").trim()) {
             const desc = document.createElement("p");
             desc.className = "product-description";
             desc.textContent = item.description;

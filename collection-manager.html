@@ -150,7 +150,7 @@ import { colorEditor, cleanColors, dropPhoto } from "./colors-admin.js";
 
 const $ = (id) => document.getElementById(id);
 const MAX_PHOTOS_PER_ITEM = 6;
-const wantsDesc = (c) => /^(men|women)$/i.test(String(c || "").trim());   // only Men and Women have a description
+const wantsDesc = (c) => true;   // every item can have an optional description
 let pending = [];   // {file, url, name, price}  (name/price are kept on the first photo of each item)
 let saved = [];
 
@@ -381,7 +381,7 @@ function openEditor(card, it) {
   const fOpts = field("Options (separate with commas — leave empty for no dropdown)", (it.options || []).join(", "));
 
   const fSizes = field("Sizes — customer taps one box (separate with commas, e.g. S, M, L, XL, XXL — leave empty for none)", (it.sizes || []).join(", "));
-  const fDesc = field("Description (Men and Women only)", it.description || "");
+  const fDesc = field("Description (optional)", it.description || "");
   const syncDesc = () => { fDesc.label.style.display = wantsDesc(fCat.input.value) ? "" : "none"; };
   fCat.input.addEventListener("input", syncDesc); syncDesc();
 
