@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Showroom | EVANA LUXE</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .showroom-page {
+            max-width: 1100px;
+            margin: 45px auto;
+            padding: 25px 20px;
+            text-align: center;
+        }
+
+        .showroom-categories {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 22px;
+            margin-top: 35px;
+        }
+
+        .showroom-card {
+            display: block;
+            overflow: hidden;
+            border: 1px solid #dcc7b0;
+            border-radius: 10px;
+            color: #3b2a20;
+            text-decoration: none;
+            background: rgba(255,255,255,0.92);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .showroom-card:hover {
+            transform: translateY(-4px);
+            border-color: #8b5a2b;
+        }
+
+        .showroom-card img {
+            display: block;
+            width: 100%;
+            height: 240px;
+            object-fit: cover;
+        }
+
+        .showroom-card h2 {
+            color: #8b5a2b;
+            padding: 18px 8px;
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        .showroom-back {
+            display: inline-block;
+            color: #8b5a2b;
+            text-decoration: none;
+            margin-bottom: 25px;
+        }
+
+        .showroom-text-card { padding: 90px 8px !important; font-size: 1.4rem !important; letter-spacing: 4px; }
+
+        @media (max-width: 650px) {
+            .showroom-categories {
+                grid-template-columns: 1fr;
+            }
+
+            .showroom-card img {
+                height: 260px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="announcement">
+        EVANA LUXE — EXPLORE OUR COLLECTION
+    </div>
+
+    <main class="showroom-page">
+        <a href="index.html" class="showroom-back">← BACK TO HOME</a>
+
+        <p class="eyebrow">DISCOVER YOUR STYLE</p>
+        <h1 style="color: #8b5a2b;">Our Showroom</h1>
+        <p>Explore our collections and find your next favorite piece.</p>
+
+        <div class="showroom-categories">
+
+            <!-- A picture inside <a href="..."> opens another page when clicked -->
+            <a class="showroom-card" href="products.html?cat=accessories">
+                <img src="images/accessories.jpg.jpg" alt="EVANA LUXE accessories">
+                <h2>ACCESSORIES</h2>
+            </a>
+
+            <a class="showroom-card" href="products.html?cat=brazilian">
+                <img src="images/braziliangold.jpg.jpg" alt="Brazilian gold accessories">
+                <h2>BRAZILIAN GOLD ACCESSORIES</h2>
+            </a>
+
+            <a class="showroom-card" href="products.html?cat=perfumes">
+                <img src="images/perfumes.jpg.jpg" alt="Discover our perfume collection" loading="lazy" decoding="async">
+                <h2>PERFUMES</h2>
+            </a>
+
+            <a class="showroom-card" href="products.html?cat=bags">
+                <img src="images/bags.jpg.jpg" alt="Discover our bags collection"  loading="lazy" decoding="async">
+                <h2>BAGS</h2>
+            </a>
+            <a class="showroom-card" href="products.html?cat=mens">
+                <img src="images/mens-collection1.jpg.jpeg" alt="Men's Collection" loading="lazy" decoding="async">
+                <h2>MEN'S COLLECTION</h2>
+            </a>
+
+            <a class="showroom-card" href="men.html">
+                <img src="images/menscoverphoto.jpg" alt="Men's Collection" loading="lazy" decoding="async">
+                <h2 class="showroom-text-card">MEN</h2>
+            </a>
+
+            <a class="showroom-card" href="women.html">
+                <img src="images/womencoverphoto.jpg" alt="Women's Collection" loading="lazy" decoding="async">
+                <h2 class="showroom-text-card">WOMEN</h2>
+            </a>
+
+            <a class="showroom-card" href="products.html?cat=makeup">
+                <img src="images/makeupcoverphoto.jpg" alt="Makeup" loading="lazy" decoding="async" onerror="this.style.display='none'">
+                <h2 class="showroom-text-card">MAKEUP</h2>
+            </a>
+
+        </div>
+
+    </main>
+
+    <footer>
+        <p>Accessories that make you shine ✨</p>
+        <p class="copyright">© 2026 Evana Luxe</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
