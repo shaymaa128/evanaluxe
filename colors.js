@@ -25,7 +25,7 @@
         document.head.appendChild(style);
     }
 
-    function mount(card, colors, addButton, beforeEl) {
+    function mount(card, colors, addButton, beforeEl, onSelect) {
         var list = (Array.isArray(colors) ? colors : []).filter(function (c) { return c && c.hex; });
         if (!card || !list.length) return null;
         addCss();
@@ -67,6 +67,7 @@
                 else delete addButton.dataset.colorImage;
             }
             if (slide) slideTo(c.image, false);
+            if (typeof onSelect === "function") onSelect(c, i);
         }
 
         list.forEach(function (c, i) {
@@ -110,6 +111,18 @@
             }, { passive: true });
         }
         [0, 300, 1200, 3000].forEach(function (ms) { setTimeout(bind, ms); });
+
+        // choose the circle that has this color name (used when the customer picks an option)
+        box.selectByName = function (name) {
+            var want = String(name || "").trim().toLowerCase();
+            for (var i = 0; i < list.length; i++) {
+                if (String(list[i].name || "").trim().toLowerCase() === want) {
+                    if (i !== current) select(i, true);
+                    return true;
+                }
+            }
+            return false;
+        };
 
         return box;
     }

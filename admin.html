@@ -202,7 +202,7 @@ if (location.protocol === "file:") {
 import * as cloud from "./cloud.js";
 import { colorEditor, cleanColors, dropPhoto, urlOf } from "./colors-admin.js";
 
-const CATEGORIES = ["Accessories","18K Gold Dipped Accessories","Perfumes","Bags","Men's Collection","Men","Women"];
+const CATEGORIES = ["Accessories","18K Gold Dipped Accessories","Perfumes","Bags","Men's Collection","Men","Women","Makeup"];
 const SUBCATEGORIES = {
     "Accessories": ["Rings","Bracelets","Necklaces","Sets","Anklets","Earrings","Other"],
     "18K Gold Dipped Accessories": ["Rings","Bracelets","Necklaces","Sets","Anklets","Earrings","Other"],
@@ -210,11 +210,13 @@ const SUBCATEGORIES = {
     "Bags": ["Wallets","Bags","Portemonnaies","Other"],
     "Men's Collection": ["Watches","Accessories","Other"],
     "Men": ["Men's Clothes","Men's Shoes"],
-    "Women": ["Women's Clothes","Women's Shoes"]
+    "Women": ["Women's Clothes","Women's Shoes"],
+    "Makeup": ["Makeup"]
 };
 const $ = (id) => document.getElementById(id);
 const canonCat = (c) => /brazil/i.test(String(c || "")) ? "18K Gold Dipped Accessories" : c;   // old saved name -> new name
-const hasDesc = (c) => c === "Men" || c === "Women";   // only these two categories have a description
+const hasDesc = (c) => true;   // every category has an optional, editable description
+const hasSizes = (c) => c === "Men" || c === "Women";   // only these two have size boxes
 const statusBox = $("status");
 let drafts = [], nextDraftId = 1, saved = [];
 
@@ -259,9 +261,9 @@ function editorFields(model) {
     const desc = makeArea("Description (optional)", model.description);
     const syncDesc = () => { desc.label.style.display = hasDesc(model.category) ? "" : "none"; };
     syncDesc();
-    const options = makeInput("Options (separate with commas, e.g. Ring 1, Ring 2 — leave empty for none)", model.options);
+    const options = makeInput("Options (separate with commas, e.g. Ring 1, Ring 2 — leave empty for none. An option with the same name as a color is linked to that color circle)", model.options);
     const sizes = makeInput("Sizes — shown as boxes the customer taps (separate with commas, e.g. S, M, L, XL, XXL, 5XL, 8XL)", model.sizes);
-    const syncSizes = () => { sizes.label.style.display = hasDesc(model.category) ? "" : "none"; };
+    const syncSizes = () => { sizes.label.style.display = hasSizes(model.category) ? "" : "none"; };
     syncSizes();
     sizes.input.oninput = () => model.sizes = sizes.input.value;
     name.input.oninput = () => model.name = name.input.value;
@@ -390,7 +392,7 @@ function renderSaved() {
         const cp = document.createElement("p"); const nPics = (Array.isArray(p.images) && p.images.length) || 1;
         cp.textContent = p.category + " → " + (p.subcategory || "Other") + (nPics > 1 ? " · " + nPics + " photos (swipe)" : "");
         const d = document.createElement("p"); d.className = "desc";
-        d.textContent = (p.description && hasDesc(p.category) ? p.description + " · " : "") + (p.options && p.options.length ? "Options: " + p.options.join(", ") : "No options") + (hasDesc(p.category) && p.sizes && p.sizes.length ? " · Sizes: " + p.sizes.join(", ") : "") + (p.colors && p.colors.length ? " · Colors: " + p.colors.map((c) => c.name || c.hex).join(", ") : "");
+        d.textContent = (p.description && hasDesc(p.category) ? p.description + " · " : "") + (p.options && p.options.length ? "Options: " + p.options.join(", ") : "No options") + (hasSizes(p.category) && p.sizes && p.sizes.length ? " · Sizes: " + p.sizes.join(", ") : "") + (p.colors && p.colors.length ? " · Colors: " + p.colors.map((c) => c.name || c.hex).join(", ") : "");
         const edit = document.createElement("button"); edit.className = "admin-button"; edit.type = "button"; edit.textContent = "Edit product";
         const del = document.createElement("button"); del.className = "admin-button danger"; del.type = "button"; del.textContent = "Delete product";
         del.onclick = async () => {
@@ -442,7 +444,7 @@ function openEditor(card, p) {
             const added = model.newFiles.length ? await cloud.uploadImages(model.newFiles) : [];
             const images = [...model.images, ...added];
             if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("Too many photos for one product. Remove a few.");
-            const data = { name: model.name.trim(), category: model.category, subcategory: model.subcategory, salePrice: Number(model.salePrice), description: hasDesc(model.category) ? model.description.trim() : "", sizes: hasDesc(model.category) ? optList(model.sizes) : [], options: optList(model.options), colors: cleanColors(model.colors, images.length), image: images[0], images };
+            const data = { name: model.name.trim(), category: model.category, subcategory: model.subcategory, salePrice: Number(model.salePrice), description: hasDesc(model.category) ? model.description.trim() : "", sizes: hasSizes(model.category) ? optList(model.sizes) : [], options: optList(model.options), colors: cleanColors(model.colors, images.length), image: images[0], images };
             await cloud.saveProduct(p.id, data);
             Object.assign(p, data);
             statusBox.textContent = "Changes saved.";
@@ -478,7 +480,7 @@ $("saveProducts").onclick = async () => {
         n = 0;
         for (const { p, images } of prepared) {
             statusBox.textContent = "Saving " + (++n) + " of " + prepared.length + "…";
-            await cloud.saveProduct(null, { name: p.name.trim(), category: p.category, subcategory: p.subcategory, salePrice: Number(p.salePrice), description: hasDesc(p.category) ? p.description.trim() : "", sizes: hasDesc(p.category) ? optList(p.sizes) : [], options: optList(p.options), colors: cleanColors(p.colors, images.length), image: images[0], images, createdAt: Date.now() + n });
+            await cloud.saveProduct(null, { name: p.name.trim(), category: p.category, subcategory: p.subcategory, salePrice: Number(p.salePrice), description: hasDesc(p.category) ? p.description.trim() : "", sizes: hasSizes(p.category) ? optList(p.sizes) : [], options: optList(p.options), colors: cleanColors(p.colors, images.length), image: images[0], images, createdAt: Date.now() + n });
         }
         drafts = []; renderDrafts(); $("photoFiles").value = "";
         await loadSaved();
