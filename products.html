@@ -273,6 +273,11 @@
             <div id="bagsProducts" class="category-products"></div>
         </section>
 
+        <section class="product-category" id="makeup">
+            <h2>Makeup</h2>
+            <div id="makeupProducts" class="category-products"></div>
+        </section>
+
     </main>
 
     <footer>
@@ -295,7 +300,8 @@
             "men-clothes": document.getElementById("menClothesProducts"),
             "men-shoes": document.getElementById("menShoesProducts"),
             "women-clothes": document.getElementById("womenClothesProducts"),
-            "women-shoes": document.getElementById("womenShoesProducts")
+            "women-shoes": document.getElementById("womenShoesProducts"),
+            makeup: document.getElementById("makeupProducts")
         };
 
         const emptyMessages = {
@@ -307,7 +313,8 @@
             "men-clothes": "No men's clothes added yet.",
             "men-shoes": "No men's shoes added yet.",
             "women-clothes": "No women's clothes added yet.",
-            "women-shoes": "No women's shoes added yet."
+            "women-shoes": "No women's shoes added yet.",
+            makeup: "No makeup added yet."
         };
 
         /* which saved categories belong to each page (so a phone only downloads what it shows) */
@@ -320,7 +327,8 @@
             "men-clothes": ["Men"],
             "men-shoes": ["Men"],
             "women-clothes": ["Women"],
-            "women-shoes": ["Women"]
+            "women-shoes": ["Women"],
+            makeup: ["Makeup"]
         };
 
         function buildCard(product) {
@@ -343,8 +351,8 @@
 
             const descLine = document.createElement("p");
             descLine.className = "product-description";
-            // descriptions are only for the Men and Women categories
-            const showDesc = /^(men|women)$/i.test(String(product.category || "").trim()) && product.description;
+            // every product can have a description (written in the admin page); shown only when it is not empty
+            const showDesc = String(product.description || "").trim();
             descLine.textContent = showDesc ? product.description : "";
             descLine.hidden = !showDesc;
 
@@ -418,7 +426,17 @@
             if (!skipOptions) card.append(optionLabel);
             card.append(addButton);
             // color circles: tap one and the pictures slide to the picture of that color
-            if (hasColors && window.EvanaColors) EvanaColors.mount(card, product.colors, addButton, sizeBox || (skipOptions ? addButton : optionLabel));
+            if (hasColors && window.EvanaColors) {
+                const colorBox = EvanaColors.mount(card, product.colors, addButton, sizeBox || (skipOptions ? addButton : optionLabel), (c) => {
+                    // option linked to the color: an option with the same name as the color is chosen automatically
+                    if (skipOptions) return;
+                    const wanted = String(c.name || "").trim().toLowerCase();
+                    const match = [...select.options].find((o) => o.value.trim().toLowerCase() === wanted);
+                    if (match) { select.value = match.value; addButton.dataset.option = select.value; }
+                });
+                // ...and choosing an option selects its color circle and slides to that color's picture
+                if (colorBox && !skipOptions) select.addEventListener("change", () => colorBox.selectByName(select.value));
+            }
             return card;
         }
 
@@ -481,7 +499,8 @@ if (!products.length) {
                 "men-clothes": new Map(),
                 "men-shoes": new Map(),
                 "women-clothes": new Map(),
-                "women-shoes": new Map()
+                "women-shoes": new Map(),
+                makeup: new Map()
             };
 
             for (const product of products) {
@@ -492,7 +511,9 @@ if (!products.length) {
                 let key = "";
                 const subName = String(product.subcategory || "").toLowerCase();
 
-                if (category === "women" || category.startsWith("women")) {
+                if (category === "makeup") {
+                    key = "makeup";
+                } else if (category === "women" || category.startsWith("women")) {
                     key = subName.includes("shoe") ? "women-shoes" : "women-clothes";
                 } else if (category === "men") {
                     key = subName.includes("shoe") ? "men-shoes" : "men-clothes";
@@ -547,7 +568,7 @@ if (!products.length) {
                     const heading = document.createElement("h2");
                     heading.className = "subcategory-heading";
                     heading.textContent = subcategoryName;
-                    if (/^(men|women)-/.test(key)) heading.hidden = true;
+                    if (/^(men|women)-|^makeup$/.test(key)) heading.hidden = true;
 
                     const grid = document.createElement("div");
                     grid.className = "saved-product-grid";
