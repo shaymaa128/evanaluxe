@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products | EVANA LUXE</title>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="modulepreload" href="cloud.js">
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .products-page {
+            max-width: 1100px;
+            margin: 45px auto;
+            padding: 25px 20px;
+        }
+
+        .products-heading {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .products-heading h1,
+        .product-category h2 {
+            color: #8b5a2b;
+        }
+
+        .product-category {
+            margin: 45px 0;
+            scroll-margin-top: 25px;
+        }
+
+        .products-back {
+            display: inline-block;
+            color: #8b5a2b;
+            text-decoration: none;
+            margin-bottom: 25px;
+        }
+
+        /* PRODUCT GRID */
+        .saved-product-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 22px;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        /* PRODUCT CARD */
+        .saved-product-card {
+            background: rgba(255,255,255,0.92);
+            border: 1px solid #dcc7b0;
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+            color: #3b2a20;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        /* PRODUCT PICTURE */
+        .saved-product-card img {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 3 / 2;
+            object-fit: contain;
+            object-position: center;
+            background: #f6eee4;
+            border-radius: 6px;
+        }
+
+        .saved-product-card h3 {
+            color: #8b5a2b;
+            overflow-wrap: anywhere;
+        }
+
+        .saved-product-card .sale-price {
+            color: #8b5a2b;
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+
+        .saved-product-card .old-price {
+            color: #7a6552;
+            text-decoration: line-through;
+            margin-bottom: 4px;
+        }
+
+        .saved-product-card .product-description { color:#7a6552; font-size:13px; margin:6px 0; overflow-wrap:anywhere; }
+        .no-saved-products {
+            color: #7a6552;
+            padding: 20px;
+            border: 1px solid #dcc7b0;
+            border-radius: 10px;
+        }
+
+        .saved-subcategory-section {
+            width: 100%;
+            margin: 35px 0;
+        }
+
+        .subcategory-heading {
+            color: #8b5a2b;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .load-more-container {
+            text-align: center;
+            margin: 25px 0 40px;
+        }
+
+        .load-more-info {
+            color: #8b5a2b;
+            margin-bottom: 12px;
+        }
+
+        .load-more-btn {
+            background: #8b5a2b;
+            color: #fff;
+            border: 1px solid #8b5a2b;
+            padding: 12px 30px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .load-more-btn:hover {
+            background: #6b4428;
+            color: #fff;
+        }
+
+        /* MOBILE */
+        @media (max-width: 650px) {
+            .saved-product-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+
+            .saved-product-card {
+                padding: 8px;
+            }
+
+            .saved-product-card img {
+                aspect-ratio: 3 / 2;
+            }
+        }
+        /* Main category container: stack subcategories vertically */
+.category-products {
+    display: block;
+    width: 100%;
+}
+
+/* Each subcategory gets its own full-width section */
+.saved-subcategory-section {
+    display: block;
+    width: 100%;
+    margin: 35px 0;
+}
+
+/* Product pictures grid */
+.saved-product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    width: 100%;
+} 
+/* FIX EVANA LUXE PRODUCT CATEGORY LAYOUT */
+
+.category-products {
+    display: block !important;
+    width: 100% !important;
+}
+
+.saved-subcategory-section {
+    display: block !important;
+    width: 100% !important;
+    margin: 35px 0 !important;
+    clear: both;
+}
+
+.saved-subcategory-section .saved-product-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 22px !important;
+    width: 100% !important;
+}
+
+.saved-product-card {
+    width: auto;
+    min-width: 0;
+}
+
+.saved-product-card img {
+    display: block;
+    width: 100%;
+    height: 240px;
+    object-fit: contain;
+}
+
+@media (max-width: 650px) {
+    .saved-subcategory-section .saved-product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+    }
+
+    .saved-product-card img {
+        height: 160px;
+    }
+}
+    </style>
+</head>
+
+<body>
+
+    <div class="announcement">
+        EVANA LUXE — OUR COLLECTION
+    </div>
+
+    <main class="products-page">
+
+        <a href="index.html" class="products-back">
+            ← BACK TO HOME
+        </a>
+
+        <div class="products-heading">
+            <p class="eyebrow">HANDPICKED FOR YOU</p>
+            <h1>Our Products</h1>
+            <p>Explore the EVANA LUXE collection.</p>
+        </div>
+
+        <section class="product-category" id="accessories">
+            <h2>Accessories</h2>
+           <div id="accessoriesProducts" class="category-products"></div>
+        </section>
+
+        <section class="product-category" id="brazilian">
+            <h2>18K Gold Dipped Accessories</h2>
+            <div id="brazilianProducts" class="category-products"></div>
+        </section>
+
+        <section class="product-category" id="perfumes">
+            <h2>Perfumes</h2>
+            <div id="perfumesProducts" class="category-products"></div>
+        </section>
+
+        <section class="product-category" id="mens">
+            <h2>Men's Collection</h2>
+            <div id="mensProducts" class="category-products"></div>
+        </section>
+
+        <section class="product-category" id="men-clothes">
+            <h2>Men's Clothes</h2>
+            <div id="menClothesProducts" class="category-products"></div>
+        </section>
+
+        <section class="product-category" id="men-shoes">
+            <h2>Men's Shoes</h2>
+            <div id="menShoesProducts" class="category-products"></div>
+        </section>
+
+        <section class="product-category" id="women-clothes">
+            <h2>Women's Clothes</h2>
+            <div id="womenClothesProducts" class="category-products"></div>
+        </section>
+
+        <section class="product-category" id="women-shoes">
+            <h2>Women's Shoes</h2>
+            <div id="womenShoesProducts" class="category-products"></div>
+        </section>
+
+        <section class="product-category" id="bags">
+            <h2>Bags</h2>
+            <div id="bagsProducts" class="category-products"></div>
+        </section>
+
+        <section class="product-category" id="makeup">
+            <h2>Makeup</h2>
+            <div id="makeupProducts" class="category-products"></div>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>Accessories that make you shine ✨</p>
+        <p class="copyright">©️ 2026 Evana Luxe</p>
+    </footer>
+
+    <script src="colors.js"></script>
+    <script src="pager.js"></script>
+    <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+
+
+        const categories = {
+            accessories: document.getElementById("accessoriesProducts"),
+            brazilian: document.getElementById("brazilianProducts"),
+            perfumes: document.getElementById("perfumesProducts"),
+            mens: document.getElementById("mensProducts"),
+            bags: document.getElementById("bagsProducts"),
+            "men-clothes": document.getElementById("menClothesProducts"),
+            "men-shoes": document.getElementById("menShoesProducts"),
+            "women-clothes": document.getElementById("womenClothesProducts"),
+            "women-shoes": document.getElementById("womenShoesProducts"),
+            makeup: document.getElementById("makeupProducts")
+        };
+
+        const emptyMessages = {
+            accessories: "No accessories added yet.",
+            brazilian: "No 18K gold dipped accessories added yet.",
+            perfumes: "No perfumes added yet.",
+            mens: "No men's products added yet.",
+            bags: "No bags added yet.",
+            "men-clothes": "No men's clothes added yet.",
+            "men-shoes": "No men's shoes added yet.",
+            "women-clothes": "No women's clothes added yet.",
+            "women-shoes": "No women's shoes added yet.",
+            makeup: "No makeup added yet."
+        };
+
+        /* which saved categories belong to each page (so a phone only downloads what it shows) */
+        const CATEGORY_NAMES = {
+            accessories: ["Accessories"],
+            brazilian: ["Brazilian Gold Accessories", "18K Gold Dipped Accessories"],
+            perfumes: ["Perfumes"],
+            mens: ["Men's Collection"],
+            bags: ["Bags", "Wallets", "Portemonnaies"],
+            "men-clothes": ["Men"],
+            "men-shoes": ["Men"],
+            "women-clothes": ["Women"],
+            "women-shoes": ["Women"],
+            makeup: ["Makeup"]
+        };
+
+        function buildCard(product) {
+            const card = document.createElement("article");
+            card.className = "saved-product-card";
+
+            const image = document.createElement("img");
+            image.src = typeof product.image === "string"
+                ? product.image
+                : URL.createObjectURL(product.image);
+            image.alt = product.name || "EVANA LUXE";
+            image.evanaImages = (Array.isArray(product.images) && product.images.length > 1) ? product.images : [];   // also stops a second full download
+
+            const name = document.createElement("h3");
+            name.textContent = product.name || "EVANA LUXE";
+
+            const price = document.createElement("p");
+            price.className = "sale-price";
+            price.textContent = "$" + Number(product.salePrice).toFixed(2);
+
+            const descLine = document.createElement("p");
+            descLine.className = "product-description";
+            // every product can have a description (written in the admin page); shown only when it is not empty
+            const showDesc = String(product.description || "").trim();
+            descLine.textContent = showDesc ? product.description : "";
+            descLine.hidden = !showDesc;
+
+            const isMenWomen = /^(men|women)$/i.test(String(product.category || "").trim());
+            const sizeList = Array.isArray(product.sizes) ? product.sizes.filter(Boolean) : [];
+            const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
+            // products with color circles do not need the "Option 1/2/3" dropdown
+            const skipOptions = (isMenWomen || hasColors) && !(Array.isArray(product.options) && product.options.length);
+
+            const optionList = Array.isArray(product.options) && product.options.length
+                ? product.options
+                : ["Option 1", "Option 2", "Option 3"];
+
+            const optionLabel = document.createElement("label");
+            optionLabel.className = "option-label";
+            optionLabel.textContent = "Choose your option";
+
+            const select = document.createElement("select");
+            select.className = "option-select";
+            optionList.forEach(option => {
+                const element = document.createElement("option");
+                element.value = option;
+                element.textContent = option;
+                select.appendChild(element);
+            });
+            optionLabel.appendChild(select);
+
+            const addButton = document.createElement("button");
+            addButton.type = "button";
+            addButton.className = "add-button";
+            addButton.textContent = "Add to Cart";
+            addButton.dataset.name = product.name || "EVANA LUXE";
+            addButton.dataset.price = String(product.salePrice ?? product.oldPrice ?? "");
+            addButton.dataset.option = select.value;
+            select.addEventListener("change", () => { addButton.dataset.option = select.value; });
+            addButton.dataset.description = showDesc ? String(product.description) : "";
+
+            // size boxes: the customer taps one box to choose the size
+            let sizeBox = null;
+            if (sizeList.length) {
+                addButton.dataset.needsSize = "1";
+                sizeBox = document.createElement("div");
+                sizeBox.className = "size-picker";
+                const sizeTitle = document.createElement("p");
+                sizeTitle.className = "size-title";
+                sizeTitle.textContent = "Choose your size";
+                const boxes = document.createElement("div");
+                boxes.className = "size-boxes";
+                sizeList.forEach((size) => {
+                    const box = document.createElement("button");
+                    box.type = "button";
+                    box.className = "size-box";
+                    box.textContent = size;
+                    box.setAttribute("aria-pressed", "false");
+                    box.addEventListener("click", () => {
+                        boxes.querySelectorAll(".size-box").forEach((b) => {
+                            b.classList.remove("selected");
+                            b.setAttribute("aria-pressed", "false");
+                        });
+                        box.classList.add("selected");
+                        box.setAttribute("aria-pressed", "true");
+                        addButton.dataset.size = size;
+                    });
+                    boxes.appendChild(box);
+                });
+                sizeBox.append(sizeTitle, boxes);
+            }
+
+            card.append(image, name, price, descLine);
+            if (sizeBox) card.append(sizeBox);
+            if (!skipOptions) card.append(optionLabel);
+            card.append(addButton);
+            // color circles: tap one and the pictures slide to the picture of that color
+            if (hasColors && window.EvanaColors) {
+                const colorBox = EvanaColors.mount(card, product.colors, addButton, sizeBox || (skipOptions ? addButton : optionLabel), (c) => {
+                    // option linked to the color: an option with the same name as the color is chosen automatically
+                    if (skipOptions) return;
+                    const wanted = String(c.name || "").trim().toLowerCase();
+                    const match = [...select.options].find((o) => o.value.trim().toLowerCase() === wanted);
+                    if (match) { select.value = match.value; addButton.dataset.option = select.value; }
+                });
+                // ...and choosing an option selects its color circle and slides to that color's picture
+                if (colorBox && !skipOptions) select.addEventListener("change", () => colorBox.selectByName(select.value));
+            }
+            return card;
+        }
+
+try {
+
+       let products = [];
+
+// 0) Cloud list (Firebase): used first when the cloud is set up and has products
+try {
+    const cloud = await import("./cloud.js");
+    if (cloud.configured) {
+        const wantedCat = new URLSearchParams(location.search).get("cat") || location.hash.replace("#", "");
+        const names = CATEGORY_NAMES[wantedCat];
+        if (names) products = await cloud.listProductsFor(names);   // only this category
+        if (!products.length) products = await cloud.listProducts();
+    }
+} catch (e) { console.warn("Cloud products not available:", e); }
+
+// 1) Published list: works for every visitor
+if (!products.length) {
+try {
+    const response = await fetch("products.json", { cache: "no-store" });
+    if (response.ok) products = await response.json();
+} catch (e) { /* no products.json yet */ }
+}
+
+// 2) Fallback: products saved in this browser
+if (!products.length) {
+    const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("EvanaLuxeProducts");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+
+    if (!db.objectStoreNames.contains("products")) {
+        db.close();
+        throw new Error("Products store not found.");
+    }
+
+    products = await new Promise((resolve, reject) => {
+        const transaction = db.transaction("products", "readonly");
+        const request = transaction.objectStore("products").getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+
+    db.close();
+}
+
+            Object.values(categories).forEach(container => {
+                if (container) container.replaceChildren();
+            });
+
+            const grouped = {
+                accessories: new Map(),
+                brazilian: new Map(),
+                perfumes: new Map(),
+                mens: new Map(),
+                bags: new Map(),
+                "men-clothes": new Map(),
+                "men-shoes": new Map(),
+                "women-clothes": new Map(),
+                "women-shoes": new Map(),
+                makeup: new Map()
+            };
+
+            for (const product of products) {
+
+                const category = String(product.category || "")
+                    .trim().toLowerCase();
+
+                let key = "";
+                const subName = String(product.subcategory || "").toLowerCase();
+
+                if (category === "makeup") {
+                    key = "makeup";
+                } else if (category === "women" || category.startsWith("women")) {
+                    key = subName.includes("shoe") ? "women-shoes" : "women-clothes";
+                } else if (category === "men") {
+                    key = subName.includes("shoe") ? "men-shoes" : "men-clothes";
+                } else if ((category.includes("brazil") || category.includes("18k"))) {
+                    key = "brazilian";
+                } else if (category.includes("accessor")) {
+                    key = "accessories";
+                } else if (category.includes("perfume")) {
+                    key = "perfumes";
+                } else if (category.includes("men")) {
+                    key = "mens";
+                } else if (
+                    category.includes("bag") ||
+                    category.includes("wallet") ||
+                    category.includes("portemonnaie")
+                ) {
+                    key = "bags";
+                }
+
+                if (!key || !categories[key] || !product.image) continue;
+
+                const subcategory =
+                    String(product.subcategory || "Other").trim() || "Other";
+
+                if (!grouped[key].has(subcategory)) {
+                    grouped[key].set(subcategory, []);
+                }
+
+                grouped[key].get(subcategory).push(product);
+            }
+
+            Object.keys(categories).forEach(key => {
+
+                const container = categories[key];
+                if (!container) return;
+
+                const subcategories = grouped[key];
+
+                if (subcategories.size === 0) {
+                    const message = document.createElement("p");
+                    message.className = "no-saved-products";
+                    message.textContent = emptyMessages[key];
+                    container.appendChild(message);
+                    return;
+                }
+
+                subcategories.forEach((items, subcategoryName) => {
+
+                    const section = document.createElement("section");
+                    section.className = "saved-subcategory-section";
+
+                    const heading = document.createElement("h2");
+                    heading.className = "subcategory-heading";
+                    heading.textContent = subcategoryName;
+                    if (/^(men|women)-|^makeup$/.test(key)) heading.hidden = true;
+
+                    const grid = document.createElement("div");
+                    grid.className = "saved-product-grid";
+
+                    section.append(heading, grid);
+                    container.appendChild(section);
+
+                    // 15 products per page, with page numbers underneath
+                    EvanaPager.mount(grid, items, buildCard, { pageSize: window.innerWidth < 650 ? 8 : 15 });
+                });
+            });
+
+        } catch (error) {
+            console.error("Could not load EVANA LUXE products:", error);
+
+            Object.values(categories).forEach(container => {
+                if (!container) return;
+
+                const message = document.createElement("p");
+                message.className = "no-saved-products";
+                message.textContent =
+                    "Products could not load. Please check the product manager and website address.";
+
+                container.replaceChildren(message);
+            });
+        }
+    });
+    </script>
+
+    <script>
+    /* Show only the category selected from the Showroom */
+    (function () {
+        const sections = [...document.querySelectorAll(".product-category")];
+
+        const wanted = new URLSearchParams(location.search).get("cat") ||
+            location.hash.replace("#", "");
+
+        const target = sections.find(section => section.id === wanted);
+        if (!target) return;
+
+        sections.forEach(section => {
+            if (section !== target) section.hidden = true;
+        });
+
+        const title = target.querySelector("h2").textContent;
+
+        document.title = title + " | EVANA LUXE";
+
+        document.querySelector(".products-heading h1").textContent = title;
+
+        document.querySelector(".products-heading p:last-child").textContent =
+            "Explore our " + title.toLowerCase() + ".";
+
+        target.querySelector("h2").hidden = true;
+
+        const back = document.querySelector(".products-back");
+        back.href = "showroom.html";
+        back.textContent = "← BACK TO SHOWROOM";
+    })();
+    </script>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
