@@ -14,7 +14,7 @@
     const CUSTOMER_KEY = "evanaLuxeCustomer";
     const ORDERS_KEY = "evanaLuxeOrders";
     const WHATSAPP_NUMBER = "96171102868";
-    const DELIVERY_FEE = 4;
+    const DELIVERY_FEE = 5;   // fixed delivery fee in $
     /* Opens the Whish Money app after the customer taps OK (phones only):
        iPhone  -> the Whish page in the App Store (it shows "Open" when Whish is installed)
        Android -> opens the Whish app directly, or the Google Play page if it is not installed */

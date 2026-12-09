@@ -536,6 +536,20 @@ function renderOrders(list) {
         });
         card.append(h, who, items);
         if (o.pdfData) { const b = document.createElement("button"); b.type = "button"; b.className = "admin-button"; b.textContent = "Download receipt (PDF)"; b.onclick = () => downloadReceipt(o); card.append(b); }
+        const wa = document.createElement("button"); wa.type = "button"; wa.className = "admin-button light"; wa.textContent = "Send to WhatsApp";
+        wa.onclick = () => {
+            const lines = ["EVANA LUXE — ORDER " + o.number, "Date: " + (o.date || ""), "",
+                "Name: " + (c.name || ""), "Phone: " + (c.phone || ""), "Address: " + (c.address || "")];
+            if (c.email) lines.push("Email: " + c.email);
+            lines.push("", "ITEMS");
+            (o.items || []).forEach((it, i) => {
+                lines.push((i + 1) + ". " + it.name + (it.color ? " (Color: " + it.color + ")" : "") + (it.size ? " (Size: " + it.size + ")" : "") + (it.description ? " - " + it.description : ""),
+                    "   " + it.quantity + " x $" + Number(it.price).toFixed(2) + " = $" + (it.quantity * Number(it.price)).toFixed(2));
+            });
+            lines.push("", "Subtotal: $" + Number(o.subtotal || 0).toFixed(2), "Delivery: $" + Number(o.delivery || 0).toFixed(2), "TOTAL: $" + Number(o.total).toFixed(2));
+            window.open("https://wa.me/96171102868?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener,noreferrer");
+        };
+        card.append(wa);
         const d = document.createElement("button"); d.type = "button"; d.className = "admin-button danger"; d.textContent = "Delete order";
         d.onclick = async () => {
             if (!confirm("Delete order " + o.number + "?")) return;
