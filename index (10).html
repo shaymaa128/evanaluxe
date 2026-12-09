@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EVANA LUXE | Luxury 18K Gold Dipped Accessories</title>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
     <style>
@@ -120,23 +121,31 @@
    (function () {
        var box = document.getElementById("heroSlides");
        if (!box) return;
-       var exts = ["jpg", "jpeg", "png", "webp", "JPG", "JPEG", "PNG"];
-       var bases = ["slide", "slides", "Slide", "Slides"];
+       /* fewer guesses and all tried at the same time (before: over 100 one-by-one requests) */
+       var exts = ["jpg", "jpeg", "png", "webp"];
+       var bases = ["slide", "slides"];
        function find(n, done) {
-           var list = [];
+           var list = [], ok = [], left;
            bases.forEach(function (b) { exts.forEach(function (e) { list.push("images/" + b + n + "." + e); }); });
-           (function next(i) {
-               if (i >= list.length) { done(null); return; }
+           left = list.length;
+           list.forEach(function (u, i) {
                var img = new Image();
-               img.onload = function () { done(list[i]); };
-               img.onerror = function () { next(i + 1); };
-               img.src = list[i];
-           })(0);
+               img.onload = function () { ok[i] = u; };
+               img.onerror = function () {};
+               img.onload = (function (old) { return function () { old(); fin(); }; })(img.onload);
+               img.onerror = fin;
+               img.src = u;
+           });
+           function fin() { if (--left === 0) done(ok.filter(Boolean)[0] || null); }
        }
        var found = [], pending = 4;
-       for (var n = 1; n <= 4; n++) (function (n) {
-           find(n, function (url) { found[n - 1] = url; if (--pending === 0) start(); });
-       })(n);
+       function probe() {
+           for (var n = 1; n <= 4; n++) (function (n) {
+               find(n, function (url) { found[n - 1] = url; if (--pending === 0) start(); });
+           })(n);
+       }
+       /* the page shows first, the slideshow pictures are looked for right after */
+       if (document.readyState === "complete") probe(); else window.addEventListener("load", probe);
        function start() {
            var urls = found.filter(Boolean);
            if (!urls.length) return;
@@ -178,7 +187,7 @@
            { key: "women-shoes",   label: "Women's Shoes",               base: "images/cat-women-shoes",   cloud: ["Women"], sub: "Women's Shoes" },
            { key: "makeup",          label: "Makeup",                      base: "images/cat-makeup",        cloud: ["Makeup"] }
        ];
-       var EXTS = ["jpg", "jpeg", "png", "webp", "JPG", "PNG"];
+       var EXTS = ["jpg", "png", "webp", "jpeg"];
        var section = document.getElementById("categories");
        var track = document.getElementById("catTrack");
        if (!section || !track) return;
