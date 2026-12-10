@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Products | EVANA LUXE</title>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="modulepreload" href="cloud.js">
     <link rel="stylesheet" href="style.css">
 
     <style>
@@ -274,8 +276,13 @@
         </section>
 
         <section class="product-category" id="makeup">
-            <h2>Makeup</h2>
+            <h2>Makeup and Creams</h2>
             <div id="makeupProducts" class="category-products"></div>
+        </section>
+
+        <section class="product-category" id="home">
+            <h2>Home Needs</h2>
+            <div id="homeProducts" class="category-products"></div>
         </section>
 
     </main>
@@ -301,7 +308,8 @@
             "men-shoes": document.getElementById("menShoesProducts"),
             "women-clothes": document.getElementById("womenClothesProducts"),
             "women-shoes": document.getElementById("womenShoesProducts"),
-            makeup: document.getElementById("makeupProducts")
+            makeup: document.getElementById("makeupProducts"),
+            home: document.getElementById("homeProducts")
         };
 
         const emptyMessages = {
@@ -314,7 +322,8 @@
             "men-shoes": "No men's shoes added yet.",
             "women-clothes": "No women's clothes added yet.",
             "women-shoes": "No women's shoes added yet.",
-            makeup: "No makeup added yet."
+            makeup: "No makeup or creams added yet.",
+            home: "No home needs added yet."
         };
 
         /* which saved categories belong to each page (so a phone only downloads what it shows) */
@@ -328,7 +337,8 @@
             "men-shoes": ["Men"],
             "women-clothes": ["Women"],
             "women-shoes": ["Women"],
-            makeup: ["Makeup"]
+            makeup: ["Makeup and Creams", "Makeup"],
+            home: ["Home Needs"]
         };
 
         function buildCard(product) {
@@ -451,7 +461,7 @@ try {
         const wantedCat = new URLSearchParams(location.search).get("cat") || location.hash.replace("#", "");
         const names = CATEGORY_NAMES[wantedCat];
         if (names) products = await cloud.listProductsFor(names);   // only this category
-        if (!products.length) products = await cloud.listProducts();
+        if (!products.length && !names) products = await cloud.listProducts();   // an empty category must not download every product
     }
 } catch (e) { console.warn("Cloud products not available:", e); }
 
@@ -500,7 +510,8 @@ if (!products.length) {
                 "men-shoes": new Map(),
                 "women-clothes": new Map(),
                 "women-shoes": new Map(),
-                makeup: new Map()
+                makeup: new Map(),
+                home: new Map()
             };
 
             for (const product of products) {
@@ -511,7 +522,9 @@ if (!products.length) {
                 let key = "";
                 const subName = String(product.subcategory || "").toLowerCase();
 
-                if (category === "makeup") {
+                if (category.startsWith("home")) {
+                    key = "home";
+                } else if (category.startsWith("makeup")) {
                     key = "makeup";
                 } else if (category === "women" || category.startsWith("women")) {
                     key = subName.includes("shoe") ? "women-shoes" : "women-clothes";
@@ -568,7 +581,7 @@ if (!products.length) {
                     const heading = document.createElement("h2");
                     heading.className = "subcategory-heading";
                     heading.textContent = subcategoryName;
-                    if (/^(men|women)-|^makeup$/.test(key)) heading.hidden = true;
+                    if (/^(men|women)-|^home$/.test(key)) heading.hidden = true;
 
                     const grid = document.createElement("div");
                     grid.className = "saved-product-grid";

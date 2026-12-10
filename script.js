@@ -14,7 +14,7 @@
     const CUSTOMER_KEY = "evanaLuxeCustomer";
     const ORDERS_KEY = "evanaLuxeOrders";
     const WHATSAPP_NUMBER = "96171102868";
-    const DELIVERY_FEE = 4;
+    const DELIVERY_FEE = 5;   // fixed delivery fee in $
     /* Opens the Whish Money app after the customer taps OK (phones only):
        iPhone  -> the Whish page in the App Store (it shows "Open" when Whish is installed)
        Android -> opens the Whish app directly, or the Google Play page if it is not installed */
@@ -81,7 +81,8 @@
         { label: "Men's Shoes",               href: "products.html?cat=men-shoes" },
         { label: "Women's Clothes",           href: "products.html?cat=women-clothes" },
         { label: "Women's Shoes",             href: "products.html?cat=women-shoes" },
-        { label: "Makeup", href: "products.html?cat=makeup" }
+        { label: "Makeup and Creams", href: "products.html?cat=makeup" },
+        { label: "Home Needs", href: "products.html?cat=home" }
     ];
     const NAV_LINKS = [
         { label: "About",    href: "about.html" },

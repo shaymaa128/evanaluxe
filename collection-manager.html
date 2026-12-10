@@ -125,6 +125,30 @@
       <p class="msg" id="msg"></p>
     </div>
 
+    <h2>Move items to a shop category</h2>
+    <div class="panel">
+      <p class="hint">Moves items off the collection page into a shop category (Accessories, Perfumes, Bags, Makeup and Creams, Home Needs ...). Move one item with the "Move" button on its card below, or a whole collection section at once here.</p>
+      <div class="row2">
+        <div>
+          <label for="moveFrom">Move ALL items of this collection section</label>
+          <select id="moveFrom"></select>
+        </div>
+        <div>
+          <label for="moveCat">To category</label>
+          <select id="moveCat"></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label for="moveSub">Subcategory</label>
+          <select id="moveSub"></select>
+        </div>
+        <div></div>
+      </div>
+      <button id="moveAllBtn" type="button">MOVE ALL</button>
+      <p class="msg" id="moveMsg"></p>
+    </div>
+
     <h2>Saved items</h2>
     <p class="hint">These are live on the collection page for every customer right after saving. Tap Edit to change name, price, category, options or photos.</p>
     <button id="clearAllBtn" type="button" class="danger">DELETE ALL PRODUCTS</button>
@@ -436,6 +460,8 @@ function renderSaved() {
   const catBox = $("catClearBtns"); catBox.replaceChildren();
   const byCat = {};
   saved.forEach((it) => { (byCat[it.category] = byCat[it.category] || []).push(it); });
+  fillSel($("moveFrom"), Object.keys(byCat), $("moveFrom").value);
+  Array.from($("moveFrom").options).forEach((o) => { o.textContent = o.value + " (" + byCat[o.value].length + ")"; });
   Object.keys(byCat).forEach((c) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "danger";
@@ -468,7 +494,7 @@ function renderSaved() {
     });
     info.append(cat, nm, pr);
     if (it.description && wantsDesc(it.category)) { const ds = document.createElement("div"); ds.className = "opts"; ds.textContent = it.description; info.append(ds); }
-    info.append(op, edit, del);
+    info.append(op, edit, del, moveBox(it));
     card.append(gallery(urls, it.name), info);
     grid.append(card);
   });
@@ -476,6 +502,69 @@ function renderSaved() {
   Object.keys(cats).forEach((c) => { const o = document.createElement("option"); o.value = c; dl.append(o); });
 }
 async function loadSaved() { saved = await cloud.listCollection(); renderSaved(); }
+
+/* ----- move items to a shop category ----- */
+const PRODUCT_CATS = {
+  "Accessories": ["Rings","Bracelets","Necklaces","Sets","Anklets","Earrings","Other"],
+  "18K Gold Dipped Accessories": ["Rings","Bracelets","Necklaces","Sets","Anklets","Earrings","Other"],
+  "Perfumes": ["Original","Standard","Other"],
+  "Bags": ["Wallets","Bags","Portemonnaies","Other"],
+  "Men's Collection": ["Watches","Accessories","Other"],
+  "Men": ["Men's Clothes","Men's Shoes"],
+  "Women": ["Women's Clothes","Women's Shoes"],
+  "Makeup and Creams": ["Makeup","Creams","Other"],
+  "Home Needs": ["Home Needs","Other"]
+};
+function fillSel(sel, list, val) {
+  sel.replaceChildren();
+  list.forEach((o) => { const e = document.createElement("option"); e.value = o; e.textContent = o; sel.append(e); });
+  if (val && list.includes(val)) sel.value = val;
+}
+async function moveItems(items, category, subcategory, onStep) {
+  const base = Date.now();
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const pics = picsOf(it);
+    if (onStep) onStep(i + 1, items.length);
+    await cloud.saveProduct(null, {
+      name: it.name, category, subcategory, salePrice: Number(it.price),
+      description: it.description || "", sizes: it.sizes || [], options: it.options || [],
+      colors: Array.isArray(it.colors) ? it.colors : [], image: pics[0], images: pics, createdAt: base + i
+    });
+    await cloud.deleteCollectionMany([it.id]);   // only after it is safely saved as a product
+  }
+}
+function moveBox(it) {
+  const box = document.createElement("div");
+  const label = document.createElement("div"); label.className = "hint"; label.textContent = "Move to shop category:";
+  const mc = document.createElement("select"), ms = document.createElement("select");
+  fillSel(mc, Object.keys(PRODUCT_CATS)); fillSel(ms, PRODUCT_CATS[mc.value]);
+  mc.addEventListener("change", () => fillSel(ms, PRODUCT_CATS[mc.value]));
+  const b = document.createElement("button"); b.type = "button"; b.className = "light"; b.textContent = "Move";
+  b.addEventListener("click", async () => {
+    if (!confirm("Move \"" + it.name + "\" to " + mc.value + " → " + ms.value + "? It will leave the collection page.")) return;
+    b.disabled = true;
+    try { await moveItems([it], mc.value, ms.value); await loadSaved(); say("clearMsg", "Moved to " + mc.value + ".", "ok"); }
+    catch (e) { say("clearMsg", "Could not move: " + (e && e.message ? e.message : e), "err"); b.disabled = false; }
+  });
+  box.append(label, mc, ms, b);
+  return box;
+}
+fillSel($("moveCat"), Object.keys(PRODUCT_CATS)); fillSel($("moveSub"), PRODUCT_CATS[$("moveCat").value]);
+$("moveCat").addEventListener("change", () => fillSel($("moveSub"), PRODUCT_CATS[$("moveCat").value]));
+$("moveAllBtn").addEventListener("click", async function () {
+  const btn = this, from = $("moveFrom").value;
+  const items = saved.filter((x) => x.category === from);
+  if (!items.length) { say("moveMsg", "There are no items to move.", "err"); return; }
+  if (!confirm("Move ALL " + items.length + " items of \"" + from + "\" to " + $("moveCat").value + " → " + $("moveSub").value + "?")) return;
+  btn.disabled = true;
+  try {
+    await moveItems(items, $("moveCat").value, $("moveSub").value, (n, t) => say("moveMsg", "Moving " + n + " of " + t + "…"));
+    await loadSaved();
+    say("moveMsg", items.length + " item(s) moved to " + $("moveCat").value + ".", "ok");
+  } catch (e) { say("moveMsg", "Could not move: " + (e && e.message ? e.message : e), "err"); await loadSaved(); }
+  btn.disabled = false;
+});
 
 /* ----- owner sign-in gate ----- */
 function showGate(user) {

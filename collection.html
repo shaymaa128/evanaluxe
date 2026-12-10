@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Collection | EVANA LUXE</title>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="modulepreload" href="cloud.js">
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
     <style>
@@ -60,7 +62,7 @@
         const img = document.createElement("img");
         img.src = urls[0] || "";
         img.alt = item.name;
-        if (urls.length > 1) img.evanaImages = urls;   // script.js turns this into a swipe gallery
+        img.evanaImages = urls.length > 1 ? urls : [];   /* [] stops script.js from downloading the whole product list */   // script.js turns this into a swipe gallery
         imageBox.appendChild(img);
 
         const info = document.createElement("div");
@@ -113,6 +115,7 @@
         button.dataset.name = item.name;
         if (urls[0] && urls[0].indexOf("data:") !== 0) button.dataset.image = urls[0];  // pictures stored as text get a small copy made by script.js
         button.dataset.price = String(item.price);
+        button.dataset.description = String(item.description || "").trim();   // shows in the cart and receipt
         button.textContent = "Add to Cart";
         info.appendChild(button);
 
