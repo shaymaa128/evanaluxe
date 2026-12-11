@@ -27,7 +27,7 @@
             <a href="index.html" class="back-link">← BACK TO HOME</a>
         </div>
 
-        <div id="collectionRoot"></div>
+        <div id="collectionRoot"><p style="text-align:center;padding:40px 7%;opacity:.7">Loading the collection…</p></div>
 
         <section class="shop-section">
             
@@ -51,8 +51,21 @@
 
     const root = document.getElementById("collectionRoot");
 
+    // Cloudinary pictures: ask Cloudinary for a smaller, modern-format copy (same picture, much lighter).
+    // Only touches normal Cloudinary links; any other picture is used exactly as it is.
+    function light(url) {
+        try {
+            if (typeof url === "string" && url.indexOf("res.cloudinary.com") > -1 && /\/image\/upload\/v\d+\//.test(url)) {
+                return url.replace("/image/upload/", "/image/upload/f_auto,q_auto,w_800/");
+            }
+        } catch (e) {}
+        return url;
+    }
+
     function buildCard(item) {
         const urls = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
+        // items with color circles keep their original links, so the colors still match their pictures
+        const shownUrls = (item.colors && item.colors.length) ? urls : urls.map(light);
 
         const card = document.createElement("article");
         card.className = "product-card";
@@ -60,9 +73,11 @@
         const imageBox = document.createElement("div");
         imageBox.className = "product-image";
         const img = document.createElement("img");
-        img.src = urls[0] || "";
+        img.loading = "lazy";        // pictures far down the page load only when you scroll near them
+        img.decoding = "async";
+        img.src = shownUrls[0] || "";
         img.alt = item.name;
-        img.evanaImages = urls.length > 1 ? urls : [];   /* [] stops script.js from downloading the whole product list */   // script.js turns this into a swipe gallery
+        img.evanaImages = shownUrls.length > 1 ? shownUrls : [];   /* [] stops script.js from downloading the whole product list */   // script.js turns this into a swipe gallery
         imageBox.appendChild(img);
 
         const info = document.createElement("div");
@@ -168,13 +183,43 @@
         return cats;
     }
 
+    // Remember the last list on this device, so the page shows instantly on the next visit
+    // while the fresh list is fetched in the background (and replaces it only if something changed).
+    const CACHE_KEY = "evanaCollectionCache1";
+    function readCache() {
+        try { const t = localStorage.getItem(CACHE_KEY); return t ? t : ""; } catch (e) { return ""; }
+    }
+    function writeCache(text) {
+        try {
+            if (text.length < 1500000) localStorage.setItem(CACHE_KEY, text);
+            else localStorage.removeItem(CACHE_KEY);
+        } catch (e) {}
+    }
+    function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} }
+
     (async () => {
         let items = [];
+        let loaded = false;                 // true when the cloud answered (even with an empty list)
+        let cachedText = readCache();
+        let shownFromCache = false;
+        if (cachedText) {
+            try {
+                const cached = JSON.parse(cachedText);
+                if (Array.isArray(cached) && cached.length) { render(group(cached)); shownFromCache = true; }
+            } catch (e) { cachedText = ""; clearCache(); }
+        }
         if (cloud.configured) {
-            try { items = await cloud.listCollection(); }
+            try { items = await cloud.listCollection(); loaded = true; }
             catch (e) { console.warn("Could not load the collection:", e); }
         }
-        if (items.length) { render(group(items)); return; }
+        if (items.length) {
+            const fresh = JSON.stringify(items);
+            if (!shownFromCache || fresh !== cachedText) render(group(items));
+            writeCache(fresh);
+            return;
+        }
+        if (shownFromCache && !loaded) return;   // cloud unreachable: keep showing the saved list
+        clearCache();
         // fallback: old collection-data.js (big file, so it is only loaded when the cloud is empty)
         await new Promise((resolve) => {
             const s = document.createElement("script");
