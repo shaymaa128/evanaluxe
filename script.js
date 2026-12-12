@@ -112,6 +112,10 @@
                     <button type="button" class="header-icon-button" id="searchToggle" aria-label="Search the website" aria-expanded="false" aria-controls="searchPanel">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
                     </button>
+                    <button type="button" class="header-icon-button header-wish-button" id="headerWishButton" aria-label="Open wishlist">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>
+                        <span class="header-cart-count header-wish-count" id="headerWishCount" hidden>0</span>
+                    </button>
                     <button type="button" class="header-icon-button header-cart-button" id="headerCartButton" aria-label="Open shopping cart">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 9H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
                         <span class="header-cart-count" id="headerCartCount">0</span>
@@ -184,10 +188,6 @@
             </button>
 
             <div class="payment-details">
-                <a href="#" class="whish-pay" id="whishPayLink" aria-label="Pay with Whish - opens the Whish app">
-                    <img src="images/whish-logo.jpg" alt="Whish Money" onerror="this.style.display='none'">
-                    <span>Tap to open the Whish app</span>
-                </a>
                 <strong>Payment method: Whish</strong>
                 <p>Send your Whish payment to
                     <a href="https://wa.me/${WHATSAPP_NUMBER}"
@@ -202,6 +202,33 @@
 
         </div>
     </aside>
+
+    <div class="cart-backdrop" id="wishBackdrop" hidden></div>
+
+    <aside class="cart-drawer wish-drawer" id="wishDrawer"
+        aria-label="Wishlist"
+        aria-hidden="true" inert>
+        <div class="cart-drawer-heading">
+            <div>
+                <p class="eyebrow">EVANA LUXE</p>
+                <h2>Your Wishlist</h2>
+            </div>
+            <button type="button" class="close-cart" id="closeWishButton" aria-label="Close wishlist">×</button>
+        </div>
+        <div id="wishItems" class="cart-items">
+            <p class="empty-cart">Your wishlist is empty.</p>
+        </div>
+        <div class="cart-summary">
+            <button type="button" id="clearWishButton" class="clear-cart-button" hidden>CLEAR WISHLIST ×</button>
+        </div>
+    </aside>
+
+    <div class="item-page" id="itemPage" hidden>
+        <div class="item-page-bar">
+            <button type="button" class="item-back" id="itemBack">← BACK TO <span id="itemBackLabel">SHOP</span></button>
+        </div>
+        <div class="item-page-body" id="itemPageBody"></div>
+    </div>
 
     <div class="checkout-modal" id="checkoutModal" hidden>
         <div class="checkout-box" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
@@ -235,7 +262,7 @@
     <div class="checkout-modal" id="whishModal" hidden>
         <div class="checkout-box whish-box" role="dialog" aria-modal="true" aria-labelledby="whishTitle">
             <img class="whish-logo" src="images/whish-logo.jpg" alt="Whish Money" onerror="this.style.display='none'">
-            <p class="eyebrow">EVANA LUXE</p>
+            <p class="eyebrow">PAYMENT METHOD: WHISH</p>
             <h2 id="whishTitle">PLEASE GO TO WHISH</h2>
             <p class="whish-big">AND SEND THE TOTAL AMOUNT</p>
             <p class="whish-amount" id="whishAmount">$0.00</p>
@@ -267,8 +294,9 @@
         drawer.setAttribute("aria-hidden", String(!open));
         drawer.inert = !open;
         backdrop.hidden = !open;
-        document.body.classList.toggle("cart-open", open);
+        document.body.classList.toggle("cart-open", open || wishIsOpen());
         if (open) {
+            setWishOpen(false);
             setMenu(false);
             setSearchOpen(false);
             $("closeCartButton")?.focus();
@@ -766,11 +794,21 @@
             closeCheckoutForm();
             $("whishAmount").textContent = money(order.total);
             $("whishStatus").textContent = order.saved
-                ? `Order ${order.number} received ✓`
-                : "We could not save your order online. Tap OK and send it to us on WhatsApp.";
-            $("whishOk").textContent = whishUrl() ? "OK — OPEN WHISH" : "OK";
+                ? `Order ${order.number} received ✓` + (whishUrl() ? " — opening Whish… if it does not open, tap GO TO WHISH." : "")
+                : `We could not save your order online. Tap ${whishUrl() ? "GO TO WHISH" : "OK"} and send it to us on WhatsApp.`;
+            $("whishOk").textContent = whishUrl() ? "GO TO WHISH" : "OK";
             $("whishModal").hidden = false;
             $("whishOk").focus();
+
+            if (order.saved && whishUrl()) {
+                // The order is safely saved: empty the bag and open the Whish app by itself.
+                // (Phones only allow this shortly after the tap, so the GO TO WHISH button stays as a backup.)
+                pendingOrder = null;
+                cart.clear();
+                renderCart();
+                setCartOpen(false);
+                openWhishApp();
+            }
         } catch (err) {
             console.error(err);
             error.textContent = "Something went wrong. Please try again.";
@@ -780,20 +818,23 @@
         }
     }
 
-    async function confirmWhish() {
-        if (!pendingOrder) { $("whishModal").hidden = true; return; }
-        const order = pendingOrder;
-        if (!order.saved) await sendOrderByWhatsApp(order);
-
-        pendingOrder = null;
-        cart.clear();
-        renderCart();
-        $("whishModal").hidden = true;
-        setCartOpen(false);
-
-        // open the Whish app; the customer then sends the total amount manually
+    // opens the Whish app on phones; the customer then sends the total amount manually
+    function openWhishApp() {
         const link = whishUrl();
         if (link) window.location.href = link;
+    }
+
+    async function confirmWhish() {
+        const order = pendingOrder;
+        if (order) {
+            pendingOrder = null;
+            if (!order.saved) await sendOrderByWhatsApp(order);   // backup: the server could not save it
+            cart.clear();
+            renderCart();
+            setCartOpen(false);
+        }
+        $("whishModal").hidden = true;
+        openWhishApp();
     }
 
     /* =====================================================
@@ -1055,64 +1096,351 @@
     }
 
     /* =====================================================
-       PHOTO ZOOM: small magnifier icon; the picture zooms on hover
+       HEARTS + WISHLIST, and the ITEM PAGE
+       - every product has a heart (top right corner); the heart saves it in the wishlist
+       - the wishlist is kept on the phone until the customer removes the items or clears it
+       - tapping a product opens it as its own page, with a back button to the category
     ===================================================== */
-    const MAGNIFIER_SVG =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle>' +
-        '<path d="M20 20l-3.5-3.5"></path><path d="M11 8v6M8 11h6"></path></svg>';
+    const WISH_KEY = "evanaLuxeWishlist";
+    let wishlist = [];
+    function loadWish() {
+        try {
+            const list = JSON.parse(localStorage.getItem(WISH_KEY) || "[]");
+            wishlist = Array.isArray(list) ? list.filter((w) => w && w.key) : [];
+        } catch (error) {
+            wishlist = [];
+        }
+    }
+    function saveWish() {
+        try { localStorage.setItem(WISH_KEY, JSON.stringify(wishlist)); }
+        catch (error) { console.warn("Could not save the wishlist:", error); }
+    }
+    loadWish();
 
+    const HEART_PATH = "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z";
+    const HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + HEART_PATH + '"></path></svg>';
+    const pageHref = () => (location.pathname.split("/").pop() || "index.html") + location.search;
+
+    /* a product has no id on the page, so its identity = name + price + first picture */
+    const hashText = (text) => {
+        let h = 5381;
+        for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+        return (h >>> 0).toString(36);
+    };
+    const keyCache = new WeakMap();
+    function cardInfo(card) {
+        const button = card.querySelector(".add-button");
+        const h3 = card.querySelector("h3");
+        const priceEl = card.querySelector(".price");
+        const img = card.querySelector(".swipe-slide img, .product-image img, img");
+        return {
+            name: ((h3 && h3.textContent) || (button && button.dataset.name) || "").trim(),
+            price: ((priceEl && priceEl.textContent) || "").replace(/\s+/g, " ").trim(),
+            src: img ? (img.getAttribute("src") || "") : ""
+        };
+    }
+    function cardKey(card) {
+        if (keyCache.has(card)) return keyCache.get(card);
+        const info = cardInfo(card);
+        const key = "w" + hashText(info.name + "|" + info.price + "|" + info.src);
+        keyCache.set(card, key);
+        return key;
+    }
+
+    /* ---------- the heart on every product ---------- */
+    function syncHeart(heart) {
+        const on = wishlist.some((w) => w.key === cardKey(heart._card));
+        heart.classList.toggle("is-on", on);
+        heart.setAttribute("aria-pressed", String(on));
+        heart.setAttribute("aria-label", on ? "Remove from wishlist" : "Save to wishlist");
+    }
+    function syncHearts() { document.querySelectorAll(".heart-btn").forEach(syncHeart); }
+
+    function addHeart(frame) {
+        if (!frame || frame.querySelector(":scope > .heart-btn")) return;
+        const card = frame.closest(".product-card, .saved-product-card") || frame;
+        const heart = document.createElement("button");
+        heart.type = "button";
+        heart.className = "heart-btn";
+        heart.innerHTML = HEART_SVG;
+        heart._card = card;
+        heart.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            toggleWish(card);
+        });
+        frame.append(heart);
+        syncHeart(heart);
+    }
+
+    function toggleWish(card) {
+        const key = cardKey(card);
+        const at = wishlist.findIndex((w) => w.key === key);
+        if (at >= 0) {
+            wishlist.splice(at, 1);
+        } else {
+            const info = cardInfo(card);
+            const entry = { key, name: info.name, price: info.price, thumb: "", href: pageHref(), t: Date.now() };
+            wishlist.push(entry);
+            toThumb(info.src, 240).then((thumb) => {          // small picture for the wishlist list
+                if (thumb) { entry.thumb = thumb; saveWish(); renderWish(); }
+            });
+        }
+        saveWish();
+        renderWish();
+        syncHearts();
+    }
+
+    /* ---------- wishlist drawer (heart icon beside the cart) ---------- */
+    function wishIsOpen() {
+        const drawer = $("wishDrawer");
+        return !!(drawer && drawer.classList.contains("is-open"));
+    }
+    function setWishOpen(open) {
+        const drawer = $("wishDrawer");
+        const backdrop = $("wishBackdrop");
+        if (!drawer || !backdrop) return;
+        if (open) setCartOpen(false);
+        drawer.classList.toggle("is-open", open);
+        drawer.setAttribute("aria-hidden", String(!open));
+        drawer.inert = !open;
+        backdrop.hidden = !open;
+        const cart = $("cartDrawer");
+        document.body.classList.toggle("cart-open", open || !!(cart && cart.classList.contains("is-open")));
+        if (open) {
+            setMenu(false);
+            setSearchOpen(false);
+            $("closeWishButton")?.focus();
+        }
+    }
+
+    function renderWish() {
+        const badge = $("headerWishCount");
+        if (badge) { badge.textContent = String(wishlist.length); badge.hidden = wishlist.length === 0; }
+        const box = $("wishItems");
+        if (!box) return;
+        box.replaceChildren();
+        if (!wishlist.length) {
+            const empty = document.createElement("p");
+            empty.className = "empty-cart";
+            empty.textContent = "Your wishlist is empty. Tap the heart on any item to save it here.";
+            box.append(empty);
+        }
+        wishlist.forEach((w) => {
+            const row = document.createElement("div");
+            row.className = "cart-item";
+
+            const thumb = document.createElement("div");
+            thumb.className = "cart-item-thumb";
+            if (w.thumb) {
+                const img = document.createElement("img");
+                img.src = w.thumb;
+                img.alt = w.name;
+                thumb.append(img);
+            }
+
+            const info = document.createElement("div");
+            const title = document.createElement("h3");
+            title.textContent = w.name;
+            const price = document.createElement("p");
+            price.textContent = w.price;
+            const view = document.createElement("button");
+            view.type = "button";
+            view.className = "wish-view";
+            view.textContent = "VIEW ITEM";
+            view.addEventListener("click", () => viewWishItem(w));
+            info.append(title, price, view);
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "remove-cart-item";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", () => {
+                wishlist = wishlist.filter((x) => x.key !== w.key);
+                saveWish();
+                renderWish();
+                syncHearts();
+            });
+
+            row.append(thumb, info, remove);
+            box.append(row);
+        });
+        const clear = $("clearWishButton");
+        if (clear) clear.hidden = wishlist.length === 0;
+    }
+
+    function viewWishItem(w) {
+        setWishOpen(false);
+        if (w.href === pageHref()) {
+            if (!openByKey(w.key, "push")) window.alert("This item could not be found on this page any more.");
+            return;
+        }
+        window.location.href = w.href + "#item=" + encodeURIComponent(w.key);   // the other page opens it by itself
+    }
+
+    /* ---------- the item page ---------- */
+    let openState = null;
+
+    function findCard(key) {
+        const cards = document.querySelectorAll(".product-card, .saved-product-card");
+        for (const card of cards) {
+            if (!card.classList.contains("is-detail") && cardKey(card) === key) return card;
+        }
+        return null;
+    }
+    /* the product may be on another page number of the list: walk through the page numbers */
+    function findCardAcrossPages(key) {
+        let card = findCard(key);
+        if (card) return card;
+        const pagers = [...document.querySelectorAll(".pager")].filter((nav) => !nav.hidden);
+        for (const nav of pagers) {
+            const buttons = () => [...nav.querySelectorAll(".pager-btn")];
+            const first = buttons().find((b) => b.textContent.trim() === "1");
+            if (first && !first.classList.contains("is-current")) first.click();
+            for (let i = 0; i < 100; i++) {
+                card = findCard(key);
+                if (card) return card;
+                const next = buttons().find((b) => /^Next/.test(b.textContent.trim()));
+                if (!next || next.disabled) break;
+                next.click();
+            }
+        }
+        return findCard(key);
+    }
+    function openByKey(key, mode) {
+        const card = findCardAcrossPages(key);
+        if (!card) return false;
+        openItem(card, mode);
+        return true;
+    }
+
+    function backLabel() {
+        const cat = new URLSearchParams(location.search).get("cat");
+        const hit = cat && SHOWROOM_MENU.find((m) => m.href.endsWith("cat=" + cat));
+        if (hit) return hit.label;
+        if (currentPage() === "collection.html") return "Collection";
+        const h1 = document.querySelector("main h1");
+        if (h1 && h1.textContent.trim()) return h1.textContent.trim();
+        return (document.title.split("|")[0] || "").trim() || "Shop";
+    }
+
+    /* mode: "push" = the customer tapped it, "hash" = opened from a link (wishlist), "none" = browser forward button */
+    function openItem(card, mode) {
+        const page = $("itemPage");
+        if (openState || !page) return;
+        const key = cardKey(card);
+        $("itemBackLabel").textContent = backLabel();
+        const header = document.querySelector(".site-header");
+        page.style.top = (header ? Math.max(0, Math.round(header.getBoundingClientRect().bottom)) : 0) + "px";
+
+        const marker = document.createComment("evana-item");
+        card.replaceWith(marker);              // the same card (with its pictures, colors, sizes, button) moves onto the item page
+        $("itemPageBody").replaceChildren(card);
+        card.classList.add("is-detail");
+        page.hidden = false;
+        page.scrollTop = 0;
+        document.body.classList.add("item-open");
+        openState = { card, marker, key, scrollY: window.scrollY };
+        setMenu(false);
+
+        if (mode === "hash") history.replaceState(null, "", location.pathname + location.search);
+        if (mode !== "none") history.pushState({ evanaItem: key }, "", "#item=" + encodeURIComponent(key));
+    }
+
+    function closeItem() {
+        if (!openState) return;
+        const { card, marker, scrollY } = openState;
+        openState = null;
+        card.classList.remove("is-detail");
+        if (marker.parentNode) marker.replaceWith(card); else card.remove();   // the list was redrawn meanwhile
+        $("itemPage").hidden = true;
+        $("itemPageBody").replaceChildren();
+        document.body.classList.remove("item-open");
+        window.scrollTo({ top: scrollY, behavior: "instant" });
+    }
+    function backFromItem() {
+        if (!openState) return;
+        if (history.state && history.state.evanaItem) history.back();   // popstate closes the page
+        else closeItem();
+    }
+
+    function openFromHash() {
+        const found = /[#&]item=([^&]+)/.exec(location.hash);
+        if (!found) return;
+        const key = decodeURIComponent(found[1]);
+        let tries = 0;
+        (function attempt() {
+            if (openState) return;
+            if (openByKey(key, "hash")) return;
+            if (++tries < 40) { window.setTimeout(attempt, 500); return; }      // products can take a moment to load
+            history.replaceState(null, "", location.pathname + location.search);
+            window.alert("Sorry, this item was not found. It may have been removed.");
+        })();
+    }
+
+    /* ---------- a title must show only once (e.g. "Bags" page with a "Bags" sub-heading) ---------- */
+    function dedupeTitles() {
+        const scope = document.querySelector("main") || document.body;
+        scope.querySelectorAll("[data-dup-title]").forEach((h) => { h.hidden = false; h.removeAttribute("data-dup-title"); });
+        const seen = new Set();
+        scope.querySelectorAll("h1, h2, .subcategory-heading").forEach((h) => {
+            if (h.closest(".site-header, .cart-drawer, .checkout-modal, .item-page, footer")) return;
+            const text = h.textContent.replace(/\s+/g, " ").trim().toLowerCase();
+            if (!text) return;
+            if (seen.has(text)) { h.hidden = true; h.setAttribute("data-dup-title", "1"); }
+            else seen.add(text);
+        });
+    }
+
+    function injectItemCss() {
+        if ($("evanaItemCss")) return;
+        const css = [
+            ".heart-btn{position:absolute;top:10px;right:10px;z-index:4;display:flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;background:rgba(255,253,249,.94);border:1px solid var(--caramel,#b98d63);border-radius:50%;color:var(--brown,#8b5a2b);cursor:pointer;transition:transform .15s ease,background .2s ease,color .2s ease,border-color .2s ease}",
+            ".heart-btn svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}",
+            ".heart-btn:hover,.heart-btn:focus-visible{transform:scale(1.1);background:#fff;outline:none}",
+            ".heart-btn.is-on{color:#c2253a;border-color:#c2253a;background:#fff}",
+            ".heart-btn.is-on svg{fill:currentColor}",
+            ".saved-product-card{position:relative}",
+            ".product-card:not(.is-detail) .product-image,.product-card:not(.is-detail) .product-info h3,.product-card:not(.is-detail) .product-info .price{cursor:pointer}",
+            ".header-wish-button .header-cart-count{background:#c2253a;color:#fff}",
+            ".header-wish-count[hidden]{display:none}",
+            ".wish-view{margin-top:6px;padding:0;background:none;border:0;color:var(--brown,#8b5a2b);font-size:12px;letter-spacing:1px;text-decoration:underline;cursor:pointer}",
+            "body.item-open{overflow:hidden}",
+            ".item-page{position:fixed;left:0;right:0;top:0;bottom:0;z-index:25;overflow-y:auto;overscroll-behavior:contain;background:var(--cream,#faf5ee)}",
+            ".item-page[hidden]{display:none}",
+            ".item-page-bar{position:sticky;top:0;z-index:5;padding:10px 5%;background:rgba(255,253,249,.97);border-bottom:1px solid var(--tan,#dcc7b0)}",
+            ".item-back{padding:8px 0;background:none;border:0;color:var(--brown,#8b5a2b);font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer}",
+            ".item-back:hover{color:var(--mocha,#6b4428)}",
+            ".item-page-body{max-width:1040px;margin:0 auto;padding:22px 5% 70px}",
+            ".product-card.is-detail{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:30px;align-items:start;padding:20px;transform:none!important;box-shadow:none!important}",
+            ".product-card.is-detail .product-image{height:min(72vh,640px)}",
+            ".product-card.is-detail:hover .product-image img{transform:none}",
+            ".product-card.is-detail .product-info{padding:6px 4px}",
+            ".product-card.is-detail .product-info h3{font-size:28px}",
+            ".product-card.is-detail .price{font-size:20px}",
+            ".product-card.is-detail .product-description{font-size:15px}",
+            ".saved-product-card.is-detail{display:block;max-width:560px;margin:0 auto}",
+            "@media (max-width:760px){.product-card.is-detail{grid-template-columns:minmax(0,1fr);gap:16px;padding:12px}.product-card.is-detail .product-image{height:60vh}.product-card.is-detail .product-info h3{font-size:22px}.item-page-body{padding:14px 4% 60px}}"
+        ].join("\n");
+        const style = document.createElement("style");
+        style.id = "evanaItemCss";
+        style.textContent = css;
+        document.head.append(style);
+    }
+
+    /* ---------- the picture of each product: swipe gallery + heart ---------- */
     function enhanceZoom(img) {
         if (img.dataset.zoomReady) return;
         img.dataset.zoomReady = "1";
-        if (setupGallery(img)) return;
-
         let frame = img.parentElement;
-        if (!frame.classList.contains("product-image")) {
+        const isGallery = setupGallery(img);
+        if (!isGallery && !frame.classList.contains("product-image")) {
             frame = document.createElement("div");
             frame.className = "zoom-frame";
             img.replaceWith(frame);
             frame.append(img);
         }
-        frame.classList.add("zoomable");
-
-        const icon = document.createElement("button");
-        icon.type = "button";
-        icon.className = "zoom-icon";
-        icon.setAttribute("aria-label", "Zoom picture");
-        icon.innerHTML = MAGNIFIER_SVG;
-        frame.append(icon);
-
-        const setOrigin = (event) => {
-            const box = frame.getBoundingClientRect();
-            const x = ((event.clientX - box.left) / box.width) * 100;
-            const y = ((event.clientY - box.top) / box.height) * 100;
-            img.style.transformOrigin = `${x}% ${y}%`;
-        };
-
-        // Mouse: zoom while the pointer is over the picture and follow it
-        frame.addEventListener("pointerenter", (event) => {
-            if (event.pointerType !== "mouse") return;
-            setOrigin(event);
-            frame.classList.add("is-zoomed");
-        });
-        frame.addEventListener("pointermove", (event) => {
-            if (event.pointerType === "mouse" && frame.classList.contains("is-zoomed")) {
-                setOrigin(event);
-            }
-        });
-        frame.addEventListener("pointerleave", () => {
-            frame.classList.remove("is-zoomed");
-            img.style.transformOrigin = "";
-        });
-
-        // Touch screens: tap the magnifier to zoom in and out
-        icon.addEventListener("click", (event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            if (event.pointerType === "mouse") return;
-            const zoomed = frame.classList.toggle("is-zoomed");
-            if (!zoomed) img.style.transformOrigin = "";
-        });
+        addHeart(frame);
     }
 
     function initZoom() {
@@ -1131,6 +1459,51 @@
             });
         }).observe(document.body, { childList: true, subtree: true });
     }
+
+    function initWishAndItems() {
+        $("headerWishButton")?.addEventListener("click", () => setWishOpen(!wishIsOpen()));
+        $("closeWishButton")?.addEventListener("click", () => setWishOpen(false));
+        $("wishBackdrop")?.addEventListener("click", () => setWishOpen(false));
+        $("clearWishButton")?.addEventListener("click", () => {
+            if (!wishlist.length) return;
+            if (!window.confirm("Clear your whole wishlist?")) return;
+            wishlist = [];
+            saveWish();
+            renderWish();
+            syncHearts();
+        });
+        window.addEventListener("storage", (event) => {
+            if (event.key !== WISH_KEY) return;
+            loadWish();
+            renderWish();
+            syncHearts();
+        });
+
+        // tapping a product (picture, name or price) opens its page
+        document.addEventListener("click", (event) => {
+            if (event.defaultPrevented) return;
+            const card = event.target.closest(".product-card, .saved-product-card");
+            if (!card || card.classList.contains("is-detail")) return;
+            if (!event.target.closest(".product-image, .product-info h3, .product-info .price, .product-info .category, .product-description, .saved-product-card > img, .zoom-frame")) return;
+            if (event.target.closest("button, a, select, input, label, .swipe-arrow, .swipe-dots, .color-picker, .size-picker")) return;
+            openItem(card, "push");
+        });
+        $("itemBack")?.addEventListener("click", backFromItem);
+        window.addEventListener("popstate", () => {
+            const state = history.state;
+            if (openState && !(state && state.evanaItem === openState.key)) closeItem();
+            else if (!openState && state && state.evanaItem) openByKey(state.evanaItem, "none");
+        });
+
+        // titles
+        dedupeTitles();
+        let timer = 0;
+        new MutationObserver(() => {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(dedupeTitles, 120);
+        }).observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
+    }
+
     /* ---------- start ---------- */
     function init() {
         buildLayout();
@@ -1148,12 +1521,6 @@
         $("checkoutClose")?.addEventListener("click", closeCheckoutForm);
         $("checkoutForm")?.addEventListener("submit", submitCheckout);
         $("whishOk")?.addEventListener("click", confirmWhish);
-        $("whishPayLink")?.addEventListener("click", (event) => {
-            event.preventDefault();
-            const link = whishUrl();
-            if (link) window.location.href = link;
-            else window.alert("Please open the Whish app on your phone and send the payment to +961 71 102 868.");
-        });
         $("whishReceipt")?.addEventListener("click", downloadPendingReceipt);
         $("clearCartButton")?.addEventListener("click", () => {
             if (cart.size === 0) return;
@@ -1183,10 +1550,13 @@
 
         document.addEventListener("keydown", (event) => {
             if (event.key === "Escape") {
+                const layerOpen = wishIsOpen() || !!$("cartDrawer")?.classList.contains("is-open") || !!($("checkoutModal") && !$("checkoutModal").hidden);
                 closeCheckoutForm();
                 setCartOpen(false);
+                setWishOpen(false);
                 setMenu(false);
                 setSearchOpen(false);
+                if (!layerOpen) backFromItem();
             }
         });
 
@@ -1205,9 +1575,13 @@
             if (!img.hasAttribute("loading")) img.loading = "lazy";
             if (!img.hasAttribute("decoding")) img.decoding = "async";
         });
+        injectItemCss();
         renderCart();
+        renderWish();
         initZoom();
+        initWishAndItems();
         applySearchFromUrl();
+        openFromHash();
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
