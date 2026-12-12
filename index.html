@@ -116,18 +116,24 @@
         <p class="copyright">© 2026 Evana Luxe</p>
     </footer>
    <script src="extras.js"></script>
-   <script>
-   /* Banner slideshow: pictures slide1..slide4 from the images folder (any common extension) */
+      <script>
+   /* Banner slideshow: pictures slide1..slide4 from the images folder (any common extension).
+      The names that were found are remembered on the device, so the next visit shows the banner at once
+      without looking for them again. */
    (function () {
        var box = document.getElementById("heroSlides");
        if (!box) return;
-       /* fewer guesses and all tried at the same time (before: over 100 one-by-one requests) */
+       var CK = "evanaSlidesCache1";
        var exts = ["jpg", "jpeg", "png", "webp"];
-       var bases = ["slide", "slides"];
+       var timer = 0;
+
        function find(n, done) {
-           /* tries the file names one after another and stops at the first one that exists (far fewer requests) */
+           /* tries the file names one after another and stops at the first one that exists */
            var list = [];
-           bases.forEach(function (b) { exts.forEach(function (e) { list.push("images/" + b + n + "." + e); }); });
+           /* accepts "slides (1).jpg" (Windows copy names), slide1.jpg and slides1.jpg */
+           ["slides (" + n + ")", "slide" + n, "slides" + n].forEach(function (b) {
+               exts.forEach(function (e) { list.push("images/" + b + "." + e); });
+           });
            var i = 0;
            (function next() {
                if (i >= list.length) { done(null); return; }
@@ -137,42 +143,84 @@
                img.src = u;
            })();
        }
-       var found = [], pending = 4;
-       function probe() {
-           for (var n = 1; n <= 4; n++) (function (n) {
-               find(n, function (url) { found[n - 1] = url; if (--pending === 0) start(); });
-           })(n);
-       }
-       /* the page shows first, the slideshow pictures are looked for right after */
-       if (document.readyState === "complete") probe(); else window.addEventListener("load", probe);
-       function start() {
-           var urls = found.filter(Boolean);
+
+       function show(urls) {
+           urls = urls.filter(Boolean);
+           clearInterval(timer);
+           box.replaceChildren();
            if (!urls.length) return;
-           urls.forEach(function (u, i) {
+           function add(u, on) {
                var d = document.createElement("span");
-               d.className = "hero-slide" + (i === 0 ? " is-on" : "");
+               d.className = "hero-slide" + (on ? " is-on" : "");
                d.style.backgroundImage = "url('" + u + "')";
                box.appendChild(d);
-           });
+           }
+           add(urls[0], true);
            document.querySelector(".hero-banner").classList.add("has-slides");
            if (urls.length < 2) return;
-           var slides = box.children, cur = 0;
-           setInterval(function () {
-               slides[cur].classList.remove("is-on");
-               cur = (cur + 1) % slides.length;
-               slides[cur].classList.add("is-on");
-           }, 4500);
+           /* the other pictures are added once the first one is on screen, so the first one loads fastest */
+           var first = new Image();
+           first.onload = first.onerror = function () {
+               urls.slice(1).forEach(function (u) { add(u, false); });
+               var slides = box.children, cur = 0;
+               timer = setInterval(function () {
+                   slides[cur].classList.remove("is-on");
+                   cur = (cur + 1) % slides.length;
+                   slides[cur].classList.add("is-on");
+               }, 4500);
+           };
+           first.src = urls[0];
+       }
+
+       function probe() {
+           var found = [], pending = 4;
+           for (var n = 1; n <= 4; n++) (function (n) {
+               find(n, function (url) {
+                   found[n - 1] = url;
+                   if (--pending === 0) {
+                       var urls = found.filter(Boolean);
+                       /* remembered only when all 4 pictures were found, so a missing one is looked for again next time */
+                       if (urls.length === 4) { try { localStorage.setItem(CK, JSON.stringify(urls)); } catch (e) {} }
+                       show(urls);
+                   }
+               });
+           })(n);
+       }
+
+       try { if (location.search.indexOf("nocache") !== -1) localStorage.removeItem(CK); } catch (e) {}
+       var cached = [];
+       try { cached = JSON.parse(localStorage.getItem(CK) || "[]"); } catch (e) { cached = []; }
+       if (Array.isArray(cached) && cached.length === 4) {
+           show(cached);
+           /* if any picture was renamed or removed, look for the pictures again */
+           var redo = false;
+           cached.forEach(function (u) {
+               var test = new Image();
+               test.onerror = function () {
+                   if (redo) return;
+                   redo = true;
+                   try { localStorage.removeItem(CK); } catch (e) {}
+                   probe();
+               };
+               test.src = u;
+           });
+       } else {
+           probe();
        }
    })();
    </script>
    
-   <script>
+      <script>
    /* Category slider: ALL categories are always shown. The picture of each one is taken from:
         1) images/cat-xxxx.(jpg|png|webp)  <- your own main picture (names below)
-        2) the first product of that category (products.json, then your online product list)
-        3) a plain colored card with the category name
+        2) the first product of that category (products.json)
+        3) a small copy remembered on this device (so the next visit is instant)
+        4) the first product of that category in your online product list. Only ONE picture is asked for,
+           in a light way, without loading the whole Firebase library (the old way is the backup)
+        5) a plain colored card with the category name
       Own picture names: cat-accessories, cat-gold, cat-perfumes, cat-bags, cat-mens,
-      cat-men-clothes, cat-men-shoes, cat-women-clothes, cat-women-shoes, cat-makeup */
+      cat-men-clothes, cat-men-shoes, cat-women-clothes, cat-women-shoes, cat-makeup, cat-home
+      To forget the remembered copies: open the home page with ?nocache at the end of the address. */
    (function () {
        var CATEGORIES = [
            { key: "accessories",   label: "Accessories",                 base: "images/cat-accessories",   from: "Accessories",                 cloud: ["Accessories"] },
@@ -188,17 +236,81 @@
            { key: "home",         label: "Home Needs",                  base: "images/cat-home",          cloud: ["Home Needs"] }
        ];
        var EXTS = ["jpg", "png", "webp", "jpeg"];
+       var CACHE_KEY = "evanaCatPics1";
+       var CACHE_HOURS = 12;
        var section = document.getElementById("categories");
        var track = document.getElementById("catTrack");
        if (!section || !track) return;
 
-       fetch("products.json", { cache: "no-store" })
+       /* ---- small copies remembered on this device ---- */
+       try { if (location.search.indexOf("nocache") !== -1) localStorage.removeItem(CACHE_KEY); } catch (e) {}
+       var cache = {};
+       try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}") || {}; } catch (e) { cache = {}; }
+       function saveCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch (e) {} }
+       function cachedPicture(key) {
+           var e = cache[key];
+           return (e && e.src && (Date.now() - e.t) < CACHE_HOURS * 3600000) ? e.src : "";
+       }
+       function makeThumb(src, done) {
+           var im = new Image();
+           im.onload = function () {
+               try {
+                   var s = Math.min(1, 520 / Math.max(im.naturalWidth, im.naturalHeight));
+                   var c = document.createElement("canvas");
+                   c.width = Math.max(1, Math.round(im.naturalWidth * s));
+                   c.height = Math.max(1, Math.round(im.naturalHeight * s));
+                   c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+                   done(c.toDataURL("image/jpeg", 0.72));
+               } catch (e) { done(""); }
+           };
+           im.onerror = function () { done(""); };
+           im.src = src;
+       }
+
+       fetch("products.json")
            .then(function (r) { return r.ok ? r.json() : []; })
            .catch(function () { return []; })
            .then(build);
 
-       function fromCloud(cat) {
-           if (!cat.cloud) return Promise.resolve("");
+       /* ---- light way: ask Firestore directly for ONE field of ONE product ---- */
+       var configPromise = null;
+       function getConfig() {
+           if (!configPromise) {
+               configPromise = import("./firebase-config.js")
+                   .then(function (m) { return m.firebaseConfig || null; })
+                   .catch(function () { return null; });
+           }
+           return configPromise;
+       }
+       function restFirstImage(cat, name) {
+           return getConfig().then(function (cfg) {
+               if (!cfg || !cfg.projectId || !cfg.apiKey) throw new Error("no Firebase settings");
+               var filters = [{ fieldFilter: { field: { fieldPath: "category" }, op: "EQUAL", value: { stringValue: name } } }];
+               if (cat.sub) filters.push({ fieldFilter: { field: { fieldPath: "subcategory" }, op: "EQUAL", value: { stringValue: cat.sub } } });
+               var body = { structuredQuery: {
+                   from: [{ collectionId: "products" }],
+                   where: filters.length > 1 ? { compositeFilter: { op: "AND", filters: filters } } : filters[0],
+                   select: { fields: [{ fieldPath: "image" }] },
+                   limit: 1
+               } };
+               return fetch("https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(cfg.projectId) +
+                       "/databases/(default)/documents:runQuery?key=" + encodeURIComponent(cfg.apiKey), {
+                   method: "POST",
+                   headers: { "Content-Type": "application/json" },
+                   body: JSON.stringify(body)
+               }).then(function (r) {
+                   if (!r.ok) throw new Error("Firestore answered " + r.status);
+                   return r.json();
+               }).then(function (rows) {
+                   var doc = rows && rows[0] && rows[0].document;
+                   var f = doc && doc.fields && doc.fields.image;
+                   return (f && f.stringValue) || "";
+               });
+           });
+       }
+
+       /* ---- old way (backup): loads the Firebase library ---- */
+       function sdkFromCloud(cat) {
            return import("./cloud.js").then(function (cloud) {
                if (!cloud.configured || !cloud.firstProductImage) return "";
                var i = 0;
@@ -208,6 +320,16 @@
                }
                return next();
            }).catch(function () { return ""; });
+       }
+
+       function fromCloud(cat) {
+           if (!cat.cloud) return Promise.resolve("");
+           var i = 0;
+           function next() {
+               if (i >= cat.cloud.length) return Promise.resolve("");
+               return restFirstImage(cat, cat.cloud[i++]).then(function (url) { return url || next(); });
+           }
+           return next().catch(function () { return sdkFromCloud(cat); });
        }
 
        function build(products) {
@@ -230,12 +352,27 @@
                name.textContent = cat.label;
                link.append(img, name);
 
-               var n = 0, triedCloud = false;
+               var n = 0, triedCache = false, triedCloud = false, fromCache = false;
+               img.addEventListener("load", function () {
+                   if (fromCache) return;
+                   var shown = img.currentSrc || img.src || "";
+                   if (shown.indexOf("data:") === 0) {          // a picture that came from the cloud: remember a small copy
+                       makeThumb(shown, function (t) {
+                           if (t) { cache[cat.key] = { src: t, t: Date.now() }; saveCache(); }
+                       });
+                   }
+               });
                img.addEventListener("error", function () {
                    n++;
                    if (n < candidates.length) { img.src = candidates[n]; return; }
+                   if (!triedCache) {
+                       triedCache = true;
+                       var remembered = cachedPicture(cat.key);
+                       if (remembered) { fromCache = true; img.src = remembered; return; }
+                   }
                    if (!triedCloud) {
                        triedCloud = true;
+                       fromCache = false;
                        fromCloud(cat).then(function (url) {
                            if (url) img.src = url;
                            else placeholder();
