@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Products | EVANA LUXE</title>
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="modulepreload" href="cloud.js">
+    <link rel="modulepreload" href="firebase-config.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-lite.js">
     <link rel="stylesheet" href="style.css">
 
     <style>
@@ -341,7 +345,7 @@
             home: ["Home Needs"]
         };
 
-        function buildCard(product) {
+        function buildCard(product, index) {
             const card = document.createElement("article");
             card.className = "saved-product-card";
 
@@ -350,6 +354,7 @@
                 ? product.image
                 : URL.createObjectURL(product.image);
             image.alt = product.name || "EVANA LUXE";
+            image.loading = index < 4 ? "eager" : "lazy";   // the first pictures load at once, the rest when you scroll near them
             image.evanaImages = (Array.isArray(product.images) && product.images.length > 1) ? product.images : [];   // also stops a second full download
 
             const name = document.createElement("h3");
@@ -359,36 +364,39 @@
             price.className = "sale-price";
             price.textContent = "$" + Number(product.salePrice).toFixed(2);
 
-            const descLine = document.createElement("p");
-            descLine.className = "product-description";
-            // every product can have a description (written in the admin page); shown only when it is not empty
+            // description: only created when you wrote one in the admin page (nothing shows when it is empty)
             const showDesc = String(product.description || "").trim();
-            descLine.textContent = showDesc ? product.description : "";
-            descLine.hidden = !showDesc;
+            let descLine = null;
+            if (showDesc) {
+                descLine = document.createElement("p");
+                descLine.className = "product-description";
+                descLine.textContent = showDesc;
+            }
 
             const isMenWomen = /^(men|women)$/i.test(String(product.category || "").trim());
             const sizeList = Array.isArray(product.sizes) ? product.sizes.filter(Boolean) : [];
             const hasColors = Array.isArray(product.colors) && product.colors.length > 0;
-            // products with color circles do not need the "Option 1/2/3" dropdown
-            const skipOptions = (isMenWomen || hasColors) && !(Array.isArray(product.options) && product.options.length);
+            // options: the dropdown only exists when you wrote options for this product
+            const optionList = Array.isArray(product.options)
+                ? product.options.map(o => String(o).trim()).filter(Boolean)
+                : [];
+            let optionLabel = null;
+            let select = null;
+            if (optionList.length) {
+                optionLabel = document.createElement("label");
+                optionLabel.className = "option-label";
+                optionLabel.textContent = "Choose your option";
 
-            const optionList = Array.isArray(product.options) && product.options.length
-                ? product.options
-                : ["Option 1", "Option 2", "Option 3"];
-
-            const optionLabel = document.createElement("label");
-            optionLabel.className = "option-label";
-            optionLabel.textContent = "Choose your option";
-
-            const select = document.createElement("select");
-            select.className = "option-select";
-            optionList.forEach(option => {
-                const element = document.createElement("option");
-                element.value = option;
-                element.textContent = option;
-                select.appendChild(element);
-            });
-            optionLabel.appendChild(select);
+                select = document.createElement("select");
+                select.className = "option-select";
+                optionList.forEach(option => {
+                    const element = document.createElement("option");
+                    element.value = option;
+                    element.textContent = option;
+                    select.appendChild(element);
+                });
+                optionLabel.appendChild(select);
+            }
 
             const addButton = document.createElement("button");
             addButton.type = "button";
@@ -396,8 +404,10 @@
             addButton.textContent = "Add to Cart";
             addButton.dataset.name = product.name || "EVANA LUXE";
             addButton.dataset.price = String(product.salePrice ?? product.oldPrice ?? "");
-            addButton.dataset.option = select.value;
-            select.addEventListener("change", () => { addButton.dataset.option = select.value; });
+            if (select) {
+                addButton.dataset.option = select.value;
+                select.addEventListener("change", () => { addButton.dataset.option = select.value; });
+            }
             addButton.dataset.description = showDesc ? String(product.description) : "";
 
             // size boxes: the customer taps one box to choose the size
@@ -431,21 +441,22 @@
                 sizeBox.append(sizeTitle, boxes);
             }
 
-            card.append(image, name, price, descLine);
+            card.append(image, name, price);
+            if (descLine) card.append(descLine);
             if (sizeBox) card.append(sizeBox);
-            if (!skipOptions) card.append(optionLabel);
+            if (optionLabel) card.append(optionLabel);
             card.append(addButton);
             // color circles: tap one and the pictures slide to the picture of that color
             if (hasColors && window.EvanaColors) {
-                const colorBox = EvanaColors.mount(card, product.colors, addButton, sizeBox || (skipOptions ? addButton : optionLabel), (c) => {
+                const colorBox = EvanaColors.mount(card, product.colors, addButton, sizeBox || optionLabel || addButton, (c) => {
                     // option linked to the color: an option with the same name as the color is chosen automatically
-                    if (skipOptions) return;
+                    if (!select) return;
                     const wanted = String(c.name || "").trim().toLowerCase();
                     const match = [...select.options].find((o) => o.value.trim().toLowerCase() === wanted);
                     if (match) { select.value = match.value; addButton.dataset.option = select.value; }
                 });
                 // ...and choosing an option selects its color circle and slides to that color's picture
-                if (colorBox && !skipOptions) select.addEventListener("change", () => colorBox.selectByName(select.value));
+                if (colorBox && select) select.addEventListener("change", () => colorBox.selectByName(select.value));
             }
             return card;
         }
@@ -640,6 +651,82 @@ if (!products.length) {
         const back = document.querySelector(".products-back");
         back.href = "showroom.html";
         back.textContent = "← BACK TO SHOWROOM";
+    })();
+    </script>
+
+    <script>
+    /* Popup with the pictures options1 and options2 when the Accessories or the 18K Gold Dipped category opens.
+       Put the two pictures in the images folder and name them options1 and options2 (jpg, png, jpeg or webp). */
+    (function () {
+        var wanted = new URLSearchParams(location.search).get("cat") || "";
+        if (wanted !== "accessories" && wanted !== "brazilian") return;
+        if (location.hash.indexOf("item=") !== -1) return;   // opened from the wishlist: no popup
+
+        var EXTS = [".jpg", ".png", ".jpeg", ".webp", ".jpg.jpg", ".png.png", ".jpeg.jpeg", ".jpg.jpeg"];
+        function find(bases) {
+            var list = [];
+            bases.forEach(function (b) { EXTS.forEach(function (e) { list.push("images/" + b + e); }); });
+            return new Promise(function (resolve) {
+                var i = 0;
+                (function next() {
+                    if (i >= list.length) { resolve(""); return; }
+                    var u = list[i++], img = new Image();
+                    img.onload = function () { resolve(u); };
+                    img.onerror = next;
+                    img.src = u;
+                })();
+            });
+        }
+
+        Promise.all([find(["options1", "option1"]), find(["options2", "option2"])]).then(function (found) {
+            var pics = found.filter(Boolean);
+            if (!pics.length) return;
+
+            var style = document.createElement("style");
+            style.textContent =
+                ".options-popup{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(59,42,32,.6)}" +
+                ".options-popup-box{position:relative;width:min(920px,100%);max-height:94vh;overflow-y:auto;padding:46px 16px 18px;background:#fffdf9;border:1px solid #dcc7b0;border-radius:12px;text-align:center}" +
+                ".options-popup-close{position:absolute;top:8px;right:10px;width:36px;height:36px;padding:0 0 3px;border:1px solid #dcc7b0;border-radius:50%;background:#fff;color:#8b5a2b;font-size:24px;line-height:1;cursor:pointer}" +
+                ".options-popup-pics{display:grid;grid-template-columns:repeat(" + pics.length + ",minmax(0,1fr));gap:12px}" +
+                ".options-popup-pics img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid #dcc7b0}" +
+                ".options-popup-ok{margin-top:16px;padding:12px 44px;background:#8b5a2b;color:#fff;border:1px solid #8b5a2b;border-radius:4px;font-weight:bold;letter-spacing:2px;cursor:pointer}" +
+                "@media(max-width:650px){.options-popup-pics{grid-template-columns:minmax(0,1fr)}}";
+            document.head.appendChild(style);
+
+            var overlay = document.createElement("div");
+            overlay.className = "options-popup";
+            overlay.setAttribute("role", "dialog");
+            overlay.setAttribute("aria-modal", "true");
+            overlay.setAttribute("aria-label", "Options");
+            var box = document.createElement("div");
+            box.className = "options-popup-box";
+            var x = document.createElement("button");
+            x.type = "button"; x.className = "options-popup-close"; x.textContent = "×"; x.setAttribute("aria-label", "Close");
+            var grid = document.createElement("div");
+            grid.className = "options-popup-pics";
+            pics.forEach(function (src, i) {
+                var im = document.createElement("img");
+                im.loading = "eager"; im.decoding = "async";
+                im.src = src; im.alt = "Options " + (i + 1);
+                grid.appendChild(im);
+            });
+            var ok = document.createElement("button");
+            ok.type = "button"; ok.className = "options-popup-ok"; ok.textContent = "OK";
+            box.append(x, grid, ok);
+            overlay.appendChild(box);
+
+            function close() {
+                overlay.remove();
+                document.removeEventListener("keydown", onKey);
+            }
+            function onKey(e) { if (e.key === "Escape") close(); }
+            x.addEventListener("click", close);
+            ok.addEventListener("click", close);
+            overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+            document.addEventListener("keydown", onKey);
+            document.body.appendChild(overlay);
+            ok.focus();
+        });
     })();
     </script>
 

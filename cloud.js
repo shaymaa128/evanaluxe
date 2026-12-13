@@ -8,6 +8,27 @@ export const configured = !!(firebaseConfig.apiKey && firebaseConfig.projectId);
 let fb = null;       // firebase modules + instances
 let productsCache = null;
 let readyPromise = null;
+let litePromise = null;
+
+// Light start for visitors: only the small Firestore "lite" library (no sign-in library, no waiting for sign-in).
+// Admin pages call init() first (sign-in), and then they use the full version automatically.
+async function reader() {
+  if (!configured) throw new Error("The cloud is not set up");
+  if (readyPromise) return readyPromise;
+  if (!litePromise) {
+    litePromise = (async () => {
+      const base = `https://www.gstatic.com/firebasejs/${V}/`;
+      const [app, store] = await Promise.all([
+        import(base + "firebase-app.js"),
+        import(base + "firebase-firestore-lite.js")
+      ]);
+      const a = app.initializeApp(firebaseConfig);
+      return { store, db: store.getFirestore(a) };
+    })();
+    litePromise.catch(() => { litePromise = null; });
+  }
+  return litePromise;
+}
 
 async function init() {
   if (!configured) return null;
@@ -81,8 +102,8 @@ export async function saveProfile(p) {
 export async function listProducts() {
   if (!productsCache) {
     productsCache = (async () => {
-      await init();
-      const snap = await fb.store.getDocs(fb.store.collection(fb.db, "products"));
+      const f = await reader();
+      const snap = await f.store.getDocs(f.store.collection(f.db, "products"));
       return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     })();
@@ -91,17 +112,17 @@ export async function listProducts() {
   return (await productsCache).slice();
 }
 export async function listProductsFor(names) {   // only the products of one category = much less to download
-  await init();
-  const q = fb.store.query(fb.store.collection(fb.db, "products"), fb.store.where("category", "in", names));
-  const snap = await fb.store.getDocs(q);
+  const f = await reader();
+  const q = f.store.query(f.store.collection(f.db, "products"), f.store.where("category", "in", names));
+  const snap = await f.store.getDocs(q);
   return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
 export async function firstProductImage(category, subcategory) {   // one picture only (used by the category slider)
-  await init();
-  const parts = [fb.store.where("category", "==", category)];
-  if (subcategory) parts.push(fb.store.where("subcategory", "==", subcategory));
-  const snap = await fb.store.getDocs(fb.store.query(fb.store.collection(fb.db, "products"), ...parts, fb.store.limit(1)));
+  const f = await reader();
+  const parts = [f.store.where("category", "==", category)];
+  if (subcategory) parts.push(f.store.where("subcategory", "==", subcategory));
+  const snap = await f.store.getDocs(f.store.query(f.store.collection(f.db, "products"), ...parts, f.store.limit(1)));
   const d = snap.docs[0] && snap.docs[0].data();
   return d ? (d.image || (Array.isArray(d.images) && d.images[0]) || "") : "";
 }
@@ -180,10 +201,16 @@ export function imagesSize(list) {
 
 /* ---- new collection page items (cloud, so you can edit from your phone) ---- */
 export async function listCollection() {
-  await init();
-  const snap = await fb.store.getDocs(fb.store.collection(fb.db, "collection"));
+  const f = await reader();
+  const snap = await f.store.getDocs(f.store.collection(f.db, "collection"));
   return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
+export async function listCollectionFirst(n) {   // only the first few items: the page shows them while the rest downloads
+  const f = await reader();
+  const q = f.store.query(f.store.collection(f.db, "collection"), f.store.orderBy("createdAt", "asc"), f.store.limit(n));
+  const snap = await f.store.getDocs(q);
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }));
 }
 export async function saveCollectionItem(id, data) {
   await init();
@@ -230,6 +257,6 @@ window.EvanaCloud = {
   configured, ready, currentUser, onUser, signIn, signOut, isAdminUser,
   getProfile, saveProfile, listProducts, saveProduct, deleteProduct,
   saveMany, deleteMany, uploadImage, uploadImages, imagesSize, MAX_IMAGES_CHARS,
-  listCollection, saveCollectionItem, deleteCollectionMany, saveOrder, listOrders, deleteOrder, ADMIN_EMAIL
+  listCollection, listCollectionFirst, saveCollectionItem, deleteCollectionMany, saveOrder, listOrders, deleteOrder, ADMIN_EMAIL
 };
 window.dispatchEvent(new Event("evanacloud-ready"));

@@ -317,7 +317,8 @@ function renderDrafts() {
     drafts.forEach((product) => {
         const card = document.createElement("div"); card.className = "admin-card";
         product.getUrls = () => product.files.map(urlOf);
-        const preview = photoStrip(product.getUrls(), "Preview");
+        const previewUrls = product.getUrls();
+        const preview = previewUrls.length > 1 ? gallery(previewUrls, "Preview") : photoStrip(previewUrls, "Preview");   // several photos: swipe them
         const remove = document.createElement("button");
         remove.type = "button"; remove.className = "admin-button"; remove.textContent = "Remove from upload";
         remove.onclick = () => { drafts = drafts.filter((d) => d.draftId !== product.draftId); renderDrafts(); };

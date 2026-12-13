@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Collection | EVANA LUXE</title>
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
     <link rel="modulepreload" href="cloud.js">
+    <link rel="modulepreload" href="firebase-config.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+    <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-lite.js">
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
     <style>
@@ -62,7 +66,7 @@
         return url;
     }
 
-    function buildCard(item) {
+    function buildCard(item, index) {
         const urls = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
         // items with color circles keep their original links, so the colors still match their pictures
         const shownUrls = (item.colors && item.colors.length) ? urls : urls.map(light);
@@ -73,7 +77,8 @@
         const imageBox = document.createElement("div");
         imageBox.className = "product-image";
         const img = document.createElement("img");
-        img.loading = "lazy";        // pictures far down the page load only when you scroll near them
+        img.loading = index < 4 ? "eager" : "lazy";   // the first pictures load at once, the rest when you scroll near them
+        if (index === 0) img.fetchPriority = "high";
         img.decoding = "async";
         img.src = shownUrls[0] || "";
         img.alt = item.name;
@@ -183,44 +188,62 @@
         return cats;
     }
 
-    // Remember the last list on this device, so the page shows instantly on the next visit
-    // while the fresh list is fetched in the background (and replaces it only if something changed).
-    const CACHE_KEY = "evanaCollectionCache1";
+    // The first 15 items are remembered on this device (kept small), so the page shows instantly on the next visit
+    // while the fresh list downloads in the background.
+    const CACHE_KEY = "evanaCollectionCache2";
+    const CACHE_ITEMS = 15;
+    try { localStorage.removeItem("evanaCollectionCache1"); } catch (e) {}
     function readCache() {
-        try { const t = localStorage.getItem(CACHE_KEY); return t ? t : ""; } catch (e) { return ""; }
-    }
-    function writeCache(text) {
         try {
-            if (text.length < 1500000) localStorage.setItem(CACHE_KEY, text);
-            else localStorage.removeItem(CACHE_KEY);
+            const text = localStorage.getItem(CACHE_KEY);
+            const data = text ? JSON.parse(text) : null;
+            return data && Array.isArray(data.items) ? data : null;
+        } catch (e) { return null; }
+    }
+    function writeCache(list) {
+        try {
+            let n = Math.min(CACHE_ITEMS, list.length);
+            while (n > 0) {
+                const text = JSON.stringify({ items: list.slice(0, n) });
+                if (text.length < 1000000) { localStorage.setItem(CACHE_KEY, text); return; }
+                n = Math.floor(n / 2);
+            }
+            localStorage.removeItem(CACHE_KEY);
         } catch (e) {}
     }
     function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} }
 
     (async () => {
+        let renderedKey = "";
+        let finished = false;
+        const show = (list) => { renderedKey = JSON.stringify(list); render(group(list)); };
+
+        const cached = readCache();
+        if (cached && cached.items.length) show(cached.items);
+
         let items = [];
         let loaded = false;                 // true when the cloud answered (even with an empty list)
-        let cachedText = readCache();
-        let shownFromCache = false;
-        if (cachedText) {
-            try {
-                const cached = JSON.parse(cachedText);
-                if (Array.isArray(cached) && cached.length) { render(group(cached)); shownFromCache = true; }
-            } catch (e) { cachedText = ""; clearCache(); }
-        }
         if (cloud.configured) {
+            // the first 8 items arrive quickly and are shown while the whole list is still downloading
+            if (!cached) {
+                cloud.listCollectionFirst(8)
+                    .then((first) => { if (!finished && first.length) show(first); })
+                    .catch(() => {});
+            }
             try { items = await cloud.listCollection(); loaded = true; }
             catch (e) { console.warn("Could not load the collection:", e); }
         }
+        finished = true;
+
         if (items.length) {
-            const fresh = JSON.stringify(items);
-            if (!shownFromCache || fresh !== cachedText) render(group(items));
-            writeCache(fresh);
+            // do not redraw the page while a customer has an item open
+            if (JSON.stringify(items) !== renderedKey && !document.body.classList.contains("item-open")) show(items);
+            writeCache(items);
             return;
         }
-        if (shownFromCache && !loaded) return;   // cloud unreachable: keep showing the saved list
+        if (renderedKey && !loaded) return;   // cloud unreachable: keep showing the saved list
         clearCache();
-        // fallback: old collection-data.js (big file, so it is only loaded when the cloud is empty)
+        // fallback: old collection-data.js (only loaded when the cloud is empty)
         await new Promise((resolve) => {
             const s = document.createElement("script");
             s.src = "collection-data.js";
