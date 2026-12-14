@@ -1584,6 +1584,7 @@
         applySearchFromUrl();
         openFromHash();
     }
+const TELEGRAM_WORKER_URL = "wild-dream-52b3.shaymaaak3.workers.dev"
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
     else init();
