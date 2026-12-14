@@ -202,7 +202,7 @@ if (location.protocol === "file:") {
 import * as cloud from "./cloud.js";
 import { colorEditor, cleanColors, dropPhoto, urlOf } from "./colors-admin.js";
 
-const CATEGORIES = ["Accessories","18K Gold Dipped Accessories","Perfumes","Bags","Men's Collection","Men","Women","Makeup and Creams","Home Needs"];
+const CATEGORIES = ["Accessories","18K Gold Dipped Accessories","Perfumes","Bags","Men's Collection","Men","Women","Makeup and Creams","Home Needs","Ramadan Collection"];
 const SUBCATEGORIES = {
     "Accessories": ["Rings","Bracelets","Necklaces","Sets","Anklets","Earrings","Other"],
     "18K Gold Dipped Accessories": ["Rings","Bracelets","Necklaces","Sets","Anklets","Earrings","Other"],
@@ -212,7 +212,8 @@ const SUBCATEGORIES = {
     "Men": ["Men's Clothes","Men's Shoes"],
     "Women": ["Women's Clothes","Women's Shoes"],
     "Makeup and Creams": ["Makeup","Creams","Other"],
-    "Home Needs": ["Home Needs","Other"]
+    "Home Needs": ["Home Needs","Other"],
+    "Ramadan Collection": ["Ramadan Collection","Other"]
 };
 const $ = (id) => document.getElementById(id);
 const canonCat = (c) => /brazil/i.test(String(c || "")) ? "18K Gold Dipped Accessories" : (String(c || "").trim().toLowerCase() === "makeup" ? "Makeup and Creams" : c);   // old saved name -> new name

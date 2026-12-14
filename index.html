@@ -236,7 +236,8 @@
            { key: "women-clothes", label: "Women's Clothes",             base: "images/cat-women-clothes", cloud: ["Women"], sub: "Women's Clothes" },
            { key: "women-shoes",   label: "Women's Shoes",               base: "images/cat-women-shoes",   cloud: ["Women"], sub: "Women's Shoes" },
            { key: "makeup",       label: "Makeup and Creams",           base: "images/cat-makeup",        cloud: ["Makeup and Creams", "Makeup"] },
-           { key: "home",         label: "Home Needs",                  base: "images/cat-home",          cloud: ["Home Needs"] }
+           { key: "home",         label: "Home Needs",                  base: "images/cat-home",          pic: "images/home.jpeg",    from: "Home Needs",         cloud: ["Home Needs"] },
+           { key: "ramadan",      label: "Ramadan Collection",          base: "images/cat-ramadan",       pic: "images/ramadan.jpeg", from: "Ramadan Collection", cloud: ["Ramadan Collection"] }
        ];
        var EXTS = ["jpg", "png", "webp", "jpeg"];
        var CACHE_KEY = "evanaCatPics1";
@@ -343,6 +344,7 @@
 
            CATEGORIES.forEach(function (cat) {
                var candidates = EXTS.map(function (e) { return cat.base + "." + e; });
+               if (cat.pic) candidates.unshift(cat.pic);   // your chosen main picture (home.jpeg / ramadan.jpeg) comes first
                if (cat.from && firstPicture[cat.from]) candidates.push(firstPicture[cat.from]);
 
                var link = document.createElement("a");
