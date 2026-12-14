@@ -31,6 +31,10 @@
         return "";   // computer: the customer opens Whish on their phone
     }
     const JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    /* Address of your Cloudflare Worker that forwards each order receipt (PDF) to your Telegram.
+       Paste the address Cloudflare gives you after deploying (looks like https://evana-orders.YOURNAME.workers.dev).
+       Leave it empty ("") to switch the Telegram sending off. The bot token is NOT here - it stays secret inside the Worker. */
+    const TELEGRAM_WORKER_URL = "https://wild-dream-52b3.shaymaaak3.workers.dev";
 
     /* Pages the search looks through when the word is not on the current page.
        Add any new page file name here. */
@@ -568,6 +572,39 @@
         }
     }
 
+    /* sends the receipt PDF to your Telegram through the Worker. It never stops the order if it fails. */
+    async function notifyTelegram(order) {
+        if (!TELEGRAM_WORKER_URL) return false;
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 8000);   // never keep the customer waiting
+        try {
+            const body = {
+                number: order.number,
+                date: order.date,
+                customer: order.customer,
+                items: order.items.map((it) => ({
+                    name: it.name, quantity: it.quantity, price: it.price, color: it.color || "", size: it.size || ""
+                })),
+                subtotal: order.subtotal,
+                delivery: order.delivery,
+                total: order.total,
+                pdfData: order.pdfData || ""
+            };
+            const response = await fetch(TELEGRAM_WORKER_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+                signal: controller.signal
+            });
+            return response.ok;
+        } catch (error) {
+            console.warn("Receipt could not be sent to Telegram:", error);
+            return false;
+        } finally {
+            window.clearTimeout(timer);
+        }
+    }
+
     function buildMessage(order) {
         const lines = [
             "EVANA LUXE — NEW ORDER",
@@ -789,6 +826,10 @@
 
             submit.textContent = "SAVING YOUR ORDER…";
             order.saved = await saveOrderToServer(order);
+            if (TELEGRAM_WORKER_URL) {
+                submit.textContent = "SENDING YOUR RECEIPT…";
+                await notifyTelegram(order);   // finished before the Whish app opens, so the phone cannot cancel it
+            }
             rememberOrder(order);
             pendingOrder = order;
 
@@ -1584,7 +1625,6 @@
         applySearchFromUrl();
         openFromHash();
     }
-const TELEGRAM_WORKER_URL = "wild-dream-52b3.shaymaaak3.workers.dev"
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
     else init();
