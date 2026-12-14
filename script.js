@@ -82,7 +82,8 @@
         { label: "Women's Clothes",           href: "products.html?cat=women-clothes" },
         { label: "Women's Shoes",             href: "products.html?cat=women-shoes" },
         { label: "Makeup and Creams", href: "products.html?cat=makeup" },
-        { label: "Home Needs", href: "products.html?cat=home" }
+        { label: "Home Needs", href: "products.html?cat=home" },
+        { label: "Ramadan Collection", href: "products.html?cat=ramadan" }
     ];
     const NAV_LINKS = [
         { label: "About",    href: "about.html" },
