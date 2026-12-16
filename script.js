@@ -1626,8 +1626,8 @@
     }
 
     /* =====================================================
-       LOADING NOTICE: if the page or its items take more than 5 seconds, "Loading…" is shown
-       until they are ready.
+       LOADING NOTICE: on category / product pages, "Loading…" is shown if the items take more than
+       5 seconds to appear, and disappears as soon as they are there.
     ===================================================== */
     function initLoadingNotice() {
         const notice = document.createElement("div");
@@ -1645,30 +1645,21 @@
             "@keyframes evana-spin{to{transform:rotate(360deg)}}";
         document.head.append(style);
 
+        /* shown only on pages that have a product list, and only while that list is still empty */
         const busy = () => {
-            if (document.readyState !== "complete") return true;
-            // a product list that is still empty
-            const grids = document.querySelectorAll(".product-grid");
-            for (const grid of grids) {
+            for (const grid of document.querySelectorAll(".product-grid")) {
                 if (grid.offsetParent !== null && !grid.querySelector(".product-card, .saved-product-card")) return true;
-            }
-            // pictures near the screen that are not ready yet
-            const limit = window.innerHeight + 400;
-            for (const img of document.querySelectorAll("main img")) {
-                if (img.complete || !img.getAttribute("src")) continue;
-                const r = img.getBoundingClientRect();
-                if (r.width > 0 && r.top < limit && r.bottom > -200) return true;
             }
             return false;
         };
 
-        const started = performance.now();
+        const SHOW_AFTER_MS = 5000;       // wait this long before showing the message (change 5000 to 0 to show it at once)
+        const GIVE_UP_MS = 30000;         // an empty category stops showing it after this long
         const timer = window.setInterval(() => {
-            if (document.hidden) return;
-            const late = performance.now() > 5000;           // counted from the moment the page started opening
-            notice.hidden = !(late && busy());
-            if (performance.now() - started > 120000) { window.clearInterval(timer); notice.hidden = true; }
-        }, 600);
+            const t = performance.now();
+            notice.hidden = !(t > SHOW_AFTER_MS && t < GIVE_UP_MS && busy());
+            if (t >= GIVE_UP_MS) window.clearInterval(timer);
+        }, 500);
     }
 
     /* ---------- start ---------- */
