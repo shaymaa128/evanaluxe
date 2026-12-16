@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>EVANA LUXE | Luxury 18K Gold Dipped Accessories</title>
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preload" as="image" href="images/slide1.webp" fetchpriority="high">
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
     <style>
@@ -118,7 +119,7 @@
         <p>Accessories that make you shine ✨</p>
         <p class="copyright">© 2026 Evana Luxe</p>
     </footer>
-   <script src="extras.js"></script>
+   <script src="extras.js" defer></script>
       <script>
    /* Banner slideshow: pictures slide1..slide4 from the images folder (any common extension).
       The names that were found are remembered on the device, so the next visit shows the banner at once
@@ -126,15 +127,15 @@
    (function () {
        var box = document.getElementById("heroSlides");
        if (!box) return;
-       var CK = "evanaSlidesCache1";
-       var exts = ["jpg", "jpeg", "png", "webp"];
+       var CK = "evanaSlidesCache2";
+       var exts = ["webp", "jpg", "jpeg", "png"];   /* WebP first: it is the smallest and is tried first */
        var timer = 0;
 
        function find(n, done) {
            /* tries the file names one after another and stops at the first one that exists */
            var list = [];
            /* accepts "slides (1).jpg" (Windows copy names), slide1.jpg and slides1.jpg */
-           ["slides (" + n + ")", "slide" + n, "slides" + n].forEach(function (b) {
+           ["slide" + n, "slides" + n, "slides (" + n + ")"].forEach(function (b) {
                exts.forEach(function (e) { list.push("images/" + b + "." + e); });
            });
            var i = 0;
@@ -164,6 +165,8 @@
            /* the other pictures are added once the first one is on screen, so the first one loads fastest */
            var first = new Image();
            first.onload = first.onerror = function () {
+               /* pictures 2-4 are only added when the browser is idle, so they never slow the first picture */
+               (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(function () {
                urls.slice(1).forEach(function (u) { add(u, false); });
                var slides = box.children, cur = 0;
                timer = setInterval(function () {
@@ -171,6 +174,7 @@
                    cur = (cur + 1) % slides.length;
                    slides[cur].classList.add("is-on");
                }, 4500);
+               });
            };
            first.src = urls[0];
        }
@@ -239,21 +243,29 @@
            { key: "home",         label: "Home Needs",                  base: "images/cat-home",          pic: "images/home.jpeg",    from: "Home Needs",         cloud: ["Home Needs"] },
            { key: "ramadan",      label: "Ramadan Collection",          base: "images/cat-ramadan",       pic: "images/ramadan.jpeg", from: "Ramadan Collection", cloud: ["Ramadan Collection"] }
        ];
-       var EXTS = ["jpg", "png", "webp", "jpeg"];
+       var EXTS = ["webp", "jpg", "png", "jpeg"];
        var CACHE_KEY = "evanaCatPics1";
+       var FOUND_KEY = "evanaCatFound1";   /* remembers which picture file worked for each category */
        var CACHE_HOURS = 12;
        var section = document.getElementById("categories");
        var track = document.getElementById("catTrack");
        if (!section || !track) return;
 
        /* ---- small copies remembered on this device ---- */
-       try { if (location.search.indexOf("nocache") !== -1) localStorage.removeItem(CACHE_KEY); } catch (e) {}
+       try { if (location.search.indexOf("nocache") !== -1) { localStorage.removeItem(CACHE_KEY); localStorage.removeItem(FOUND_KEY); } } catch (e) {}
        var cache = {};
        try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}") || {}; } catch (e) { cache = {}; }
        function saveCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch (e) {} }
        function cachedPicture(key) {
            var e = cache[key];
            return (e && e.src && (Date.now() - e.t) < CACHE_HOURS * 3600000) ? e.src : "";
+       }
+       var found = {};
+       try { found = JSON.parse(localStorage.getItem(FOUND_KEY) || "{}") || {}; } catch (e) { found = {}; }
+       function rememberFound(key, src) {
+           if (found[key] === src) return;
+           found[key] = src;
+           try { localStorage.setItem(FOUND_KEY, JSON.stringify(found)); } catch (e) {}
        }
        function makeThumb(src, done) {
            var im = new Image();
@@ -346,6 +358,7 @@
                var candidates = EXTS.map(function (e) { return cat.base + "." + e; });
                if (cat.pic) candidates.unshift(cat.pic);   // your chosen main picture (home.jpeg / ramadan.jpeg) comes first
                if (cat.from && firstPicture[cat.from]) candidates.push(firstPicture[cat.from]);
+               if (found[cat.key]) candidates.unshift(found[cat.key]);   // the file that worked last time goes first
 
                var link = document.createElement("a");
                link.className = "cat-card";
@@ -353,6 +366,8 @@
                var img = document.createElement("img");
                img.alt = cat.label;
                img.loading = "lazy";
+               img.decoding = "async";
+               img.width = 400; img.height = 500;
                var name = document.createElement("span");
                name.textContent = cat.label;
                link.append(img, name);
@@ -361,6 +376,7 @@
                img.addEventListener("load", function () {
                    if (fromCache) return;
                    var shown = img.currentSrc || img.src || "";
+                   if (shown && shown.indexOf("data:") !== 0 && shown.indexOf("blob:") !== 0) rememberFound(cat.key, img.getAttribute("src"));
                    if (shown.indexOf("data:") === 0) {          // a picture that came from the cloud: remember a small copy
                        makeThumb(shown, function (t) {
                            if (t) { cache[cat.key] = { src: t, t: Date.now() }; saveCache(); }

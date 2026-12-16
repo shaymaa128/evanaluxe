@@ -2178,7 +2178,7 @@ mark.search-hit.current { background: var(--brown); color: #fff; box-shadow: 0 0
 .swipe-dots span.active { background: var(--brown); }
 @media (hover: none) { .swipe-arrow { display: none; } }
 
-/* ---------- Page numbers (15 products per page) ---------- */
+/* ---------- Page numbers (16 products per page) ---------- */
 .pager { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: 28px auto 10px; }
 .pager[hidden] { display: none; }
 .pager-btn {
@@ -2375,3 +2375,16 @@ mark.search-hit.current { background: var(--brown); color: #fff; box-shadow: 0 0
 .whish-pay img { display: block; width: 110px; height: auto; max-height: 56px; object-fit: contain; }
 .whish-pay span { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
 .whish-logo { display: block; width: 170px; max-width: 60%; height: auto; margin: 0 auto 10px; }
+
+/* =====================================================================
+   EVANA LUXE — speed (keep at the END of style.css)
+   ===================================================================== */
+/* parts far below the first screen are drawn only when the visitor scrolls near them */
+.about-section, .newsletter, footer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 320px;
+}
+/* grey box while a picture loads, so the page never jumps */
+.product-image img, .swipe-slide img { background: var(--sand); }
+/* slideshow pictures: let the browser prepare the fade */
+.hero-slide { will-change: opacity; }

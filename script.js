@@ -1491,14 +1491,29 @@
         scan(document);
 
         // Products added from the manager appear after the page loads
+        // all new cards of one page change are handled together in ONE frame (faster page switches)
+        let queued = [];
+        let scheduled = false;
+        const flush = () => {
+            scheduled = false;
+            const nodes = queued;
+            queued = [];
+            nodes.forEach((node) => {
+                if (!node.isConnected) return;
+                if (node.matches(selector)) enhanceZoom(node);
+                scan(node);
+            });
+        };
         new MutationObserver((mutations) => {
             mutations.forEach((mutation) => {
                 mutation.addedNodes.forEach((node) => {
-                    if (node.nodeType !== 1) return;
-                    if (node.matches(selector)) enhanceZoom(node);
-                    scan(node);
+                    if (node.nodeType === 1) queued.push(node);
                 });
             });
+            if (queued.length && !scheduled) {
+                scheduled = true;
+                window.requestAnimationFrame(flush);
+            }
         }).observe(document.body, { childList: true, subtree: true });
     }
 
@@ -1624,6 +1639,14 @@
         initWishAndItems();
         applySearchFromUrl();
         openFromHash();
+        registerCache();
+    }
+
+    /* Caching: sw.js keeps pictures, CSS and JS on the phone so the next visits open almost instantly */
+    function registerCache() {
+        if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+        const go = () => navigator.serviceWorker.register("sw.js").catch(() => { /* the site works without it */ });
+        if (document.readyState === "complete") go(); else window.addEventListener("load", go);
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

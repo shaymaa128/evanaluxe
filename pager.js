@@ -1,8 +1,8 @@
-/* EVANA LUXE — page numbers (15 items per page) instead of a "Load more" button.
+/* EVANA LUXE — page numbers (16 items per page) instead of a "Load more" button.
    Usage: EvanaPager.mount(gridElement, arrayOfItems, (item) => cardElement) */
 (function () {
     "use strict";
-    const PAGE_SIZE = 15;
+    const PAGE_SIZE = 16;
 
     function pageList(current, total) {
         // 1 … 4 5 6 … 20 (never more than ~7 buttons)
