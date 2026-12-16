@@ -14,15 +14,17 @@
        the same name with another ending is tried automatically. */
     document.addEventListener("error", (event) => {
         const img = event.target;
-        if (!(img instanceof HTMLImageElement) || img.closest(".cat-card")) return;
+        if (!(img instanceof HTMLImageElement) || img.closest(".cat-card") || img.hasAttribute("onerror")) return;
         const src = img.getAttribute("src") || "";
-        const match = /^(.*)\.(webp|jpe?g|png)(\?.*)?$/.exec(src);
-        if (!match || src.startsWith("data:")) return;
-        const tried = (img.dataset.altTried || match[2]).split(",");
-        const next = ["webp", "jpg", "jpeg", "png"].find((ext) => !tried.includes(ext));
+        if (!src || src.startsWith("data:") || src.startsWith("blob:")) return;
+        const match = /^(.*?)((?:\.(?:webp|jpe?g|png))+)(\?.*)?$/i.exec(src);
+        if (!match) return;
+        const endings = [".webp", ".jpg.webp", ".jpg", ".jpg.jpg", ".jpeg", ".jpg.jpeg", ".png", ".jpg.png"];
+        const tried = (img.dataset.altTried || match[2].toLowerCase()).split("|");
+        const next = endings.find((e) => !tried.includes(e));
         if (!next) return;
-        img.dataset.altTried = tried.concat(next).join(",");
-        img.src = `${match[1]}.${next}${match[3] || ""}`;
+        img.dataset.altTried = tried.concat(next).join("|");
+        img.src = match[1] + next + (match[3] || "");
     }, true);
 
     const CART_KEY = "evanaLuxeCart";
