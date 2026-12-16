@@ -71,12 +71,12 @@
     </style>
     <script>
     /* Broken-picture helper: if a picture is missing it tries the same name with other endings
-       (.jpg.webp, .webp, .jpg.jpg, .jpg, .jpeg ...) one after another. If none exists, the picture is hidden. */
+       (.webp, .jpg.webp, .jpg, .jpg.jpg, .jpeg ...) one after another. If none exists, the picture is hidden. */
     function evanaPic(img) {
         var orig = img.getAttribute("data-orig") || img.getAttribute("src");
         img.setAttribute("data-orig", orig);
         var stem = orig.replace(/(\.(jpe?g|png|webp))+$/i, "");
-        var list = [".jpg.webp", ".webp", ".jpg.jpg", ".jpg", ".jpg.jpeg", ".jpeg", ".png", ".jpg.png"];
+        var list = [".webp", ".jpg.webp", ".jpg", ".jpg.jpg", ".jpeg", ".jpg.jpeg", ".png", ".jpg.png"];
         var i = Number(img.getAttribute("data-try") || 0);
         while (i < list.length && (stem + list[i]) === orig) i++;
         if (i >= list.length) { img.onerror = null; img.style.display = "none"; return; }
@@ -103,26 +103,26 @@
 
             <!-- A picture inside <a href="..."> opens another page when clicked -->
             <a class="showroom-card" href="products.html?cat=accessories">
-                <img data-alt-tried="webp,jpg,jpeg,png" onerror="evanaPic(this)" src="images/accessories.jpg.webp" alt="EVANA LUXE accessories">
+                <img data-alt-tried="webp,jpg,jpeg,png" onerror="evanaPic(this)" src="images/accessories.webp" alt="EVANA LUXE accessories">
                 <h2>ACCESSORIES</h2>
             </a>
 
             <a class="showroom-card" href="products.html?cat=brazilian">
-                <img data-alt-tried="webp,jpg,jpeg,png" onerror="evanaPic(this)" src="images/braziliangold.jpg.webp" alt="Brazilian gold accessories">
-                <h2>BRAZILIAN GOLD ACCESSORIES</h2>
+                <img data-alt-tried="webp,jpg,jpeg,png" onerror="evanaPic(this)" src="images/braziliangold.webp" alt="18K gold dipped accessories">
+                <h2>18K GOLD DIPPED ACCESSORIES</h2>
             </a>
 
             <a class="showroom-card" href="products.html?cat=perfumes">
-                <img data-alt-tried="webp,jpg,jpeg,png" onerror="evanaPic(this)" src="images/perfumes.jpg.webp" alt="Discover our perfume collection" loading="lazy" decoding="async">
+                <img data-alt-tried="webp,jpg,jpeg,png" onerror="evanaPic(this)" src="images/perfumes.webp" alt="Discover our perfume collection" loading="lazy" decoding="async">
                 <h2>PERFUMES</h2>
             </a>
 
             <a class="showroom-card" href="products.html?cat=bags">
-                <img data-alt-tried="webp,jpg,jpeg,png" onerror="evanaPic(this)" src="images/bags.jpg.webp" alt="Discover our bags collection"  loading="lazy" decoding="async">
+                <img data-alt-tried="webp,jpg,jpeg,png" onerror="evanaPic(this)" src="images/bags.webp" alt="Discover our bags collection"  loading="lazy" decoding="async">
                 <h2>BAGS</h2>
             </a>
             <a class="showroom-card" href="products.html?cat=mens">
-                <img data-alt-tried="webp,jpg,jpeg,png" onerror="evanaPic(this)" src="images/mens-collection1.jpg.webp" alt="Men's Collection" loading="lazy" decoding="async">
+                <img data-alt-tried="webp,jpg,jpeg,png" onerror="evanaPic(this)" src="images/mens-collection1.webp" alt="Men's Collection" loading="lazy" decoding="async">
                 <h2>MEN'S COLLECTION</h2>
             </a>
 
