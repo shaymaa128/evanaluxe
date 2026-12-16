@@ -10,6 +10,21 @@
         return el;
     };
 
+    /* Broken pictures: if a picture file is missing (for example the .jpg was replaced by a .webp, or the other way round),
+       the same name with another ending is tried automatically. */
+    document.addEventListener("error", (event) => {
+        const img = event.target;
+        if (!(img instanceof HTMLImageElement) || img.closest(".cat-card")) return;
+        const src = img.getAttribute("src") || "";
+        const match = /^(.*)\.(webp|jpe?g|png)(\?.*)?$/.exec(src);
+        if (!match || src.startsWith("data:")) return;
+        const tried = (img.dataset.altTried || match[2]).split(",");
+        const next = ["webp", "jpg", "jpeg", "png"].find((ext) => !tried.includes(ext));
+        if (!next) return;
+        img.dataset.altTried = tried.concat(next).join(",");
+        img.src = `${match[1]}.${next}${match[3] || ""}`;
+    }, true);
+
     const CART_KEY = "evanaLuxeCart";
     const CUSTOMER_KEY = "evanaLuxeCustomer";
     const ORDERS_KEY = "evanaLuxeOrders";
@@ -1561,6 +1576,101 @@
         }).observe(document.querySelector("main") || document.body, { childList: true, subtree: true });
     }
 
+    /* =====================================================
+       DESCRIPTIONS: under each item only the word "Description" and a small arrow are shown;
+       the written text appears when the arrow is clicked. Items with no description show nothing.
+    ===================================================== */
+    function enhanceDescriptions() {
+        document.querySelectorAll(".product-description").forEach((box) => {
+            const hasText = box.textContent.trim().length > 0;
+            let toggle = box.previousElementSibling;
+            if (!toggle || !toggle.classList.contains("desc-toggle")) toggle = null;
+
+            if (!hasText) {                       // nothing written: no word, no arrow
+                if (toggle) toggle.remove();
+                box.classList.remove("desc-collapsed");
+                return;
+            }
+            if (toggle) return;                   // already prepared
+            toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "desc-toggle";
+            toggle.setAttribute("aria-expanded", "false");
+            toggle.innerHTML = '<span>Description</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
+            toggle.addEventListener("click", (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                const open = box.classList.toggle("desc-collapsed") === false;
+                toggle.setAttribute("aria-expanded", String(open));
+                toggle.classList.toggle("is-open", open);
+            });
+            box.classList.add("desc-collapsed");
+            box.before(toggle);
+        });
+    }
+
+    function initDescriptions() {
+        const style = document.createElement("style");
+        style.textContent =
+            ".desc-collapsed{display:none!important}" +
+            ".desc-toggle{display:inline-flex;align-items:center;gap:6px;margin:6px 0 8px;padding:2px 0;background:none;border:0;color:var(--brown,#8b5a2b);font-size:12px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer}" +
+            ".desc-toggle svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}" +
+            ".desc-toggle.is-open svg{transform:rotate(180deg)}";
+        document.head.append(style);
+        let queued = false;
+        const run = () => { queued = false; enhanceDescriptions(); };
+        enhanceDescriptions();
+        new MutationObserver(() => {
+            if (!queued) { queued = true; window.requestAnimationFrame(run); }
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+
+    /* =====================================================
+       LOADING NOTICE: if the page or its items take more than 5 seconds, "Loading…" is shown
+       until they are ready.
+    ===================================================== */
+    function initLoadingNotice() {
+        const notice = document.createElement("div");
+        notice.className = "loading-notice";
+        notice.setAttribute("role", "status");
+        notice.setAttribute("aria-live", "polite");
+        notice.hidden = true;
+        notice.innerHTML = '<span class="loading-spinner" aria-hidden="true"></span><span>Loading… please wait</span>';
+        document.body.append(notice);
+        const style = document.createElement("style");
+        style.textContent =
+            ".loading-notice{position:fixed;left:50%;bottom:22px;z-index:200;display:flex;align-items:center;gap:10px;padding:12px 22px;transform:translateX(-50%);background:var(--choc,#4a2f1d);color:#fff;border-radius:30px;font-size:14px;letter-spacing:1px;box-shadow:0 8px 24px rgba(0,0,0,.25)}" +
+            ".loading-notice[hidden]{display:none}" +
+            ".loading-spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:evana-spin .8s linear infinite}" +
+            "@keyframes evana-spin{to{transform:rotate(360deg)}}";
+        document.head.append(style);
+
+        const busy = () => {
+            if (document.readyState !== "complete") return true;
+            // a product list that is still empty
+            const grids = document.querySelectorAll(".product-grid");
+            for (const grid of grids) {
+                if (grid.offsetParent !== null && !grid.querySelector(".product-card, .saved-product-card")) return true;
+            }
+            // pictures near the screen that are not ready yet
+            const limit = window.innerHeight + 400;
+            for (const img of document.querySelectorAll("main img")) {
+                if (img.complete || !img.getAttribute("src")) continue;
+                const r = img.getBoundingClientRect();
+                if (r.width > 0 && r.top < limit && r.bottom > -200) return true;
+            }
+            return false;
+        };
+
+        const started = performance.now();
+        const timer = window.setInterval(() => {
+            if (document.hidden) return;
+            const late = performance.now() > 5000;           // counted from the moment the page started opening
+            notice.hidden = !(late && busy());
+            if (performance.now() - started > 120000) { window.clearInterval(timer); notice.hidden = true; }
+        }, 600);
+    }
+
     /* ---------- start ---------- */
     function init() {
         buildLayout();
@@ -1639,6 +1749,8 @@
         initWishAndItems();
         applySearchFromUrl();
         openFromHash();
+        initDescriptions();
+        initLoadingNotice();
         registerCache();
     }
 

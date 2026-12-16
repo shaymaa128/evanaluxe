@@ -18,8 +18,8 @@
     .cat-track::-webkit-scrollbar { display: none; }
     .cat-card { flex: 0 0 calc((100% - 48px) / 4); scroll-snap-align: start; display: block; overflow: hidden; background: #fff; border: 1px solid var(--tan, #dcc7b0); border-radius: 10px; text-align: center; transition: transform .25s ease, box-shadow .25s ease; }
     .cat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(107, 68, 40, .18); }
-    .cat-card img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--sand, #f6eee4); }
-    .cat-ph { display: flex; align-items: center; justify-content: center; aspect-ratio: 4 / 5; padding: 16px; background: linear-gradient(160deg, #f6eee4, #dcc7b0); color: var(--mocha, #6b4428); font: normal 20px Georgia, serif; letter-spacing: 1px; }
+    .cat-card img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: var(--sand, #f6eee4); }
+    .cat-ph { display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1; padding: 16px; background: linear-gradient(160deg, #f6eee4, #dcc7b0); color: var(--mocha, #6b4428); font: normal 20px Georgia, serif; letter-spacing: 1px; }
     .cat-card span { display: block; padding: 13px 8px; color: var(--brown, #8b5a2b); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
     .cat-arrow { position: absolute; top: calc(50% - 26px); z-index: 2; width: 40px; height: 40px; padding: 0 0 4px; border: 1px solid var(--brown, #8b5a2b); border-radius: 50%; background: rgba(255, 253, 249, .95); color: var(--brown, #8b5a2b); font-size: 24px; line-height: 1; cursor: pointer; }
     .cat-arrow:hover { background: var(--brown, #8b5a2b); color: #fff; }
@@ -367,7 +367,7 @@
                img.alt = cat.label;
                img.loading = "lazy";
                img.decoding = "async";
-               img.width = 400; img.height = 500;
+               img.width = 400; img.height = 400;
                var name = document.createElement("span");
                name.textContent = cat.label;
                link.append(img, name);
