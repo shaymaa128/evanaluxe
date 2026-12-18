@@ -117,6 +117,7 @@
       <input type="file" id="photos" accept="image/*" multiple>
       <label class="one"><input type="checkbox" id="oneItem"> All selected photos are ONE item (customers swipe between them)</label>
       <p class="hint">Unticked: each photo becomes its own item. Up to 6 photos for one item.</p>
+      <p class="hint">Any picture type (JPG, PNG, WebP...) is converted to WebP automatically when you save, so you do not need Squoosh and you do not need to put the pictures in the images folder.</p>
 
       <div id="photoRows"></div>
       <button id="clearPhotosBtn" type="button" class="light" hidden>Clear chosen photos</button>
@@ -306,7 +307,7 @@ $("saveBtn").addEventListener("click", async function () {
         colors: cleanColors(gs[i][0].colors, prepared[i].length), image: prepared[i][0], images: prepared[i], createdAt: Date.now() + i
       });
     }
-    say("msg", gs.length + " item(s) saved. They are now on the collection page.", "ok");
+    say("msg", gs.length + " item(s) saved" + (cloud.pictureFormat ? " (photos converted to " + cloud.pictureFormat() + ")" : "") + ". They are now on the collection page.", "ok");
     pending.forEach((p) => URL.revokeObjectURL(p.url));
     pending = [];
     renderRows();

@@ -1,6 +1,7 @@
-/* EVANA LUXE — COLLECTION PAGE DATA
-   Made by collection-manager.html (Export to website).
-   Replace this file in your evanaluxe folder, then Commit + Push in GitHub Desktop. */
+/* EVANA LUXE — COLLECTION PAGE FALLBACK LIST
+   The collection page normally shows the items saved in the collection manager (cloud).
+   This older list is only shown if the cloud is empty or cannot be reached.
+   Pictures are the .webp files in the images folder. */
 
 const COLLECTION = [
   {
@@ -17,7 +18,7 @@ const COLLECTION = [
           "bracelet 2",
           "bracelet 3"
         ],
-        "image": "images/collection/01-gold-silver-bracelet.jpg"
+        "image": "images/01-gold-silver-bracelet.webp"
       },
       {
         "name": "Bracelet",
@@ -29,7 +30,7 @@ const COLLECTION = [
           "Option 2",
           "Option 3"
         ],
-        "image": "images/collection/02-bracelet.jpg"
+        "image": "images/02-bracelet.webp"
       },
       {
         "name": "Bracelet",
@@ -41,7 +42,7 @@ const COLLECTION = [
           "Option 2",
           "Option 3"
         ],
-        "image": "images/collection/03-bracelet.jpg"
+        "image": "images/03-bracelet.webp"
       },
       {
         "name": "Bracelet",
@@ -53,7 +54,7 @@ const COLLECTION = [
           "Option 2",
           "Option 3"
         ],
-        "image": "images/collection/04-bracelet.jpg"
+        "image": "images/04-bracelet.webp"
       },
       {
         "name": "bracele",
@@ -65,7 +66,7 @@ const COLLECTION = [
           "Option 2",
           "Option 3"
         ],
-        "image": "images/collection/05-bracele.jpg"
+        "image": "images/05-bracele.webp"
       },
       {
         "name": "Thick rope braceley",
@@ -77,7 +78,7 @@ const COLLECTION = [
           "Option 2",
           "Option 3"
         ],
-        "image": "images/collection/06-thick-rope-braceley.jpg"
+        "image": "images/06-thick-rope-braceley.webp"
       },
       {
         "name": "Bracelet",
@@ -89,7 +90,7 @@ const COLLECTION = [
           "Option 2",
           "Option 3"
         ],
-        "image": "images/collection/07-bracelet.jpg"
+        "image": "images/07-bracelet.webp"
       },
       {
         "name": "Silver Ring",
@@ -101,7 +102,7 @@ const COLLECTION = [
           "Option 2",
           "Option 3"
         ],
-        "image": "images/collection/08-silver-ring.jpg"
+        "image": "images/08-silver-ring.webp"
       },
       {
         "name": "Gold Ring",
@@ -113,7 +114,7 @@ const COLLECTION = [
           "Option 2",
           "Option 3"
         ],
-        "image": "images/collection/09-gold-ring.jpg"
+        "image": "images/09-gold-ring.webp"
       },
       {
         "name": "Earrings",
@@ -121,7 +122,7 @@ const COLLECTION = [
         "tag": "Only For You",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/10-earrings.jpg"
+        "image": "images/10-earrings.webp"
       },
       {
         "name": "Earrings",
@@ -129,7 +130,7 @@ const COLLECTION = [
         "tag": "Only For You",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/11-earrings.jpg"
+        "image": "images/11-earrings.webp"
       },
       {
         "name": "Christmas Necklace + Earrings",
@@ -137,7 +138,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/12-christmas-necklace-earrings.jpg"
+        "image": "images/12-christmas-necklace-earrings.webp"
       },
       {
         "name": "Christmas Necklace + Earrings",
@@ -145,7 +146,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/13-christmas-necklace-earrings.jpg"
+        "image": "images/13-christmas-necklace-earrings.webp"
       },
       {
         "name": "Christmas Necklace + Earrings",
@@ -153,7 +154,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/14-christmas-necklace-earrings.jpg"
+        "image": "images/14-christmas-necklace-earrings.webp"
       },
       {
         "name": "Christmas Necklace + Earrings",
@@ -161,7 +162,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/15-christmas-necklace-earrings.jpg"
+        "image": "images/15-christmas-necklace-earrings.webp"
       },
       {
         "name": "Elegant  Watch",
@@ -169,7 +170,7 @@ const COLLECTION = [
         "tag": "watch",
         "optionLabel": "elegant watch",
         "options": [],
-        "image": "images/collection/16-elegant-watch.jpg"
+        "image": "images/16-elegant-watch.webp"
       },
       {
         "name": "Elegant Bag",
@@ -177,7 +178,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/17-elegant-bag.jpg"
+        "image": "images/17-elegant-bag.webp"
       },
       {
         "name": "Elegant Bag",
@@ -185,7 +186,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/18-elegant-bag.jpg"
+        "image": "images/18-elegant-bag.webp"
       },
       {
         "name": "Elegant Bag",
@@ -193,7 +194,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/19-elegant-bag.jpg"
+        "image": "images/19-elegant-bag.webp"
       },
       {
         "name": "Chic Bag",
@@ -201,7 +202,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/20-chic-bag.jpg"
+        "image": "images/20-chic-bag.webp"
       }
     ]
   },
@@ -221,7 +222,7 @@ const COLLECTION = [
           "Option 4",
           "Option 5"
         ],
-        "image": "images/collection/21-christmas-bracelet.jpg"
+        "image": "images/21-christmas-bracelet.webp"
       },
       {
         "name": "Ring",
@@ -234,7 +235,7 @@ const COLLECTION = [
           "Option 3",
           "Option 4"
         ],
-        "image": "images/collection/22-ring.jpg"
+        "image": "images/22-ring.webp"
       },
       {
         "name": "Ring",
@@ -247,7 +248,7 @@ const COLLECTION = [
           "Option 3",
           "Option 4"
         ],
-        "image": "images/collection/23-ring.jpg"
+        "image": "images/23-ring.webp"
       },
       {
         "name": "Christmas Set",
@@ -255,7 +256,7 @@ const COLLECTION = [
         "tag": "Christmas set",
         "optionLabel": "Choose Yours",
         "options": [],
-        "image": "images/collection/24-christmas-set.jpg"
+        "image": "images/24-christmas-set.webp"
       },
       {
         "name": "Christmas Set",
@@ -263,7 +264,7 @@ const COLLECTION = [
         "tag": "Christmas set",
         "optionLabel": "Choose Yours",
         "options": [],
-        "image": "images/collection/25-christmas-set.jpg"
+        "image": "images/25-christmas-set.webp"
       }
     ]
   },
@@ -277,7 +278,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/26-men-s-handbag.jpg"
+        "image": "images/26-men-s-handbag.webp"
       },
       {
         "name": "Men's Handbag 1",
@@ -285,7 +286,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/27-men-s-handbag-1.jpg"
+        "image": "images/27-men-s-handbag-1.webp"
       },
       {
         "name": "Men's Handbag 2",
@@ -293,7 +294,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/28-men-s-handbag-2.jpg"
+        "image": "images/28-men-s-handbag-2.webp"
       },
       {
         "name": "men's wallet",
@@ -301,7 +302,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/29-men-s-wallet.jpg"
+        "image": "images/29-men-s-wallet.webp"
       },
       {
         "name": "men's wallet 1",
@@ -309,7 +310,7 @@ const COLLECTION = [
         "tag": "",
         "optionLabel": "",
         "options": [],
-        "image": "images/collection/30-men-s-wallet-1.jpg"
+        "image": "images/30-men-s-wallet-1.webp"
       }
     ]
   }

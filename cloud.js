@@ -159,40 +159,61 @@ export async function deleteMany(ids) {
   }
 }
 
-/* ---- pictures: shrunk and stored inside the product itself (no extra service, free) ---- */
+/* ---- pictures: converted to WebP, shrunk, and stored inside the product itself (no extra service, free) ----
+   Any picture the browser can open (JPG, PNG, WebP, ...) is turned into a WebP picture automatically when it is uploaded,
+   so there is no need to convert it in Squoosh first. A browser that cannot make WebP (some old Safari versions)
+   makes a JPEG instead, so an upload never fails because of the format. */
+let webpOK = null;
+function canMakeWebp() {
+  if (webpOK === null) {
+    try {
+      const t = document.createElement("canvas");
+      t.width = t.height = 1;
+      webpOK = t.toDataURL("image/webp").indexOf("data:image/webp") === 0;
+    } catch (e) { webpOK = false; }
+  }
+  return webpOK;
+}
+export function pictureFormat() { return canMakeWebp() ? "WebP" : "JPEG"; }
+
+// each try = [longest side in pixels, quality]; WebP looks the same as JPEG at a smaller size
+const STEPS_WEBP = [[1000, 0.82], [900, 0.74], [800, 0.66], [700, 0.58], [600, 0.5]];
+const STEPS_JPEG = [[800, 0.72], [700, 0.62], [600, 0.52], [500, 0.45]];
+
 async function shrink(file, max, quality) {
-  const bmp = await createImageBitmap(file);
+  let bmp;
+  try { bmp = await createImageBitmap(file); }
+  catch (e) { throw new Error("\"" + ((file && file.name) || "A picture") + "\" could not be opened. Please choose a JPG, PNG or WebP picture."); }
   const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.width = Math.max(1, Math.round(bmp.width * s)); c.height = Math.max(1, Math.round(bmp.height * s));
   const x = c.getContext("2d");
   x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
   x.drawImage(bmp, 0, 0, c.width, c.height);
-  return c.toDataURL("image/jpeg", quality);
+  if (bmp.close) bmp.close();
+  return canMakeWebp() ? c.toDataURL("image/webp", quality) : c.toDataURL("image/jpeg", quality);
+}
+// tries bigger/better first and steps down until the picture is small enough (limit = characters of text)
+async function encode(file, limit) {
+  let url = "";
+  for (const [max, q] of (canMakeWebp() ? STEPS_WEBP : STEPS_JPEG)) {
+    url = await shrink(file, max, q);
+    if (url.length < limit) break;
+  }
+  return url;
 }
 export async function uploadImage(file) {
   // keep each picture well under Firestore's 1 MB-per-product limit
-  let url = "";
-  for (const [max, q] of [[900, 0.8], [800, 0.7], [700, 0.6], [600, 0.5]]) {
-    url = await shrink(file, max, q);
-    if (url.length < 350000) return url;
-  }
+  const url = await encode(file, 350000);
   if (url.length > 900000) throw new Error("Picture is too large, please choose a smaller one.");
   return url;
 }
 
-/* ---- several pictures per product / collection item (each one shrunk) ---- */
+/* ---- several pictures per product / collection item (each one converted to WebP and shrunk) ---- */
 export const MAX_IMAGES_CHARS = 900000;   // Firestore allows about 1 MB per document
 export async function uploadImages(files) {
   const out = [];
-  for (const f of files) {
-    let url = "";
-    for (const [max, q] of [[800, 0.72], [700, 0.62], [600, 0.52], [500, 0.45]]) {
-      url = await shrink(f, max, q);
-      if (url.length < 150000) break;
-    }
-    out.push(url);
-  }
+  for (const f of files) out.push(await encode(f, 150000));
   return out;
 }
 export function imagesSize(list) {
@@ -256,7 +277,7 @@ export async function deleteOrder(id) {
 window.EvanaCloud = {
   configured, ready, currentUser, onUser, signIn, signOut, isAdminUser,
   getProfile, saveProfile, listProducts, saveProduct, deleteProduct,
-  saveMany, deleteMany, uploadImage, uploadImages, imagesSize, MAX_IMAGES_CHARS,
+  saveMany, deleteMany, uploadImage, uploadImages, imagesSize, MAX_IMAGES_CHARS, pictureFormat,
   listCollection, listCollectionFirst, saveCollectionItem, deleteCollectionMany, saveOrder, listOrders, deleteOrder, ADMIN_EMAIL
 };
 window.dispatchEvent(new Event("evanacloud-ready"));
