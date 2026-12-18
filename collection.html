@@ -16,6 +16,11 @@
         /* Cream page, luxury background comes from style.css */
         html { background: #faf5ee; }
         body { background: transparent; }
+        /* small message shown only if the newest items could not be loaded */
+        .collection-notice { margin: 14px 7% 0; padding: 10px 14px; background: #fffdf9; border: 1px solid var(--tan, #dcc7b0); border-radius: 6px; color: var(--muted, #7a6552); font-size: 13px; text-align: center; }
+        .collection-notice[hidden] { display: none; }
+        /* grey box at the bottom, only when the address ends with ?debug=1 */
+        .collection-debug { margin: 30px 7% 0; padding: 12px; background: #f3ece2; border: 1px dashed var(--caramel, #b98d63); border-radius: 6px; color: #3b2a20; font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
     </style>
 </head>
 <body>
@@ -31,10 +36,12 @@
             <a href="index.html" class="back-link">← BACK TO HOME</a>
         </div>
 
+        <p id="collectionNotice" class="collection-notice" role="status" hidden></p>
+
         <div id="collectionRoot"><p style="text-align:center;padding:40px 7%;opacity:.7">Loading the collection…</p></div>
 
         <section class="shop-section">
-            
+
             <button type="button" id="doneButton" class="diamond-cart-button" aria-label="Go to cart">
                 <span class="diamond-icon">♢</span>
                 <span>VIEW MY BAG</span>
@@ -51,9 +58,45 @@
     <script src="colors.js"></script>
     <script src="pager.js"></script>
     <script type="module">
-    import * as cloud from "./cloud.js";
+    /* Version of this page. Open  www.evanaluxe.com/collection.html?debug=1  to see it in a grey box at the bottom:
+       if the box does not appear, the live site is still showing an older copy of this page. */
+    const PAGE_VERSION = "2026-12-18";
+    const DEBUG = /[?&]debug(=|&|$)/.test(location.search);
 
     const root = document.getElementById("collectionRoot");
+    const noticeBox = document.getElementById("collectionNotice");
+
+    /* ----- small helpers ----- */
+    const urlsOf = (item) => (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
+    const describe = (e) => ((e && (e.code || e.name)) ? (e.code || e.name) + ": " : "") + ((e && e.message) || e);
+
+    function withTimeout(promise, ms) {
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error("The list took longer than " + Math.round(ms / 1000) + " seconds to load.")), ms);
+            promise.then((v) => { clearTimeout(timer); resolve(v); }, (e) => { clearTimeout(timer); reject(e); });
+        });
+    }
+
+    function showNotice(text) {
+        if (!noticeBox) return;
+        noticeBox.textContent = text;
+        noticeBox.hidden = !text;
+    }
+
+    /* lines for the grey ?debug=1 box */
+    const debugLines = [];
+    function note(text) {
+        debugLines.push(text);
+        if (!DEBUG) return;
+        let box = document.getElementById("collectionDebug");
+        if (!box) {
+            box = document.createElement("pre");
+            box.id = "collectionDebug";
+            box.className = "collection-debug";
+            (document.querySelector("main") || document.body).append(box);
+        }
+        box.textContent = "Collection page v" + PAGE_VERSION + "\n" + debugLines.join("\n");
+    }
 
     // Cloudinary pictures: ask Cloudinary for a smaller, modern-format copy (same picture, much lighter).
     // Only touches normal Cloudinary links; any other picture is used exactly as it is.
@@ -66,8 +109,41 @@
         return url;
     }
 
+    /* ----- size boxes: the customer taps one (sizes are written in the collection manager) ----- */
+    function sizePicker(item, button) {
+        const sizes = (Array.isArray(item.sizes) ? item.sizes : []).map((s) => String(s).trim()).filter(Boolean);
+        if (!sizes.length) return null;
+        button.dataset.needsSize = "1";          // script.js asks for a size before adding to the bag
+        const box = document.createElement("div");
+        box.className = "size-picker";
+        const title = document.createElement("p");
+        title.className = "size-title";
+        title.textContent = "Size";
+        const row = document.createElement("div");
+        row.className = "size-boxes";
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", "Choose a size");
+        sizes.forEach((size) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "size-box";
+            b.textContent = size;
+            b.setAttribute("aria-pressed", "false");
+            b.addEventListener("click", (event) => {
+                event.preventDefault();
+                row.querySelectorAll(".size-box").forEach((x) => { x.classList.remove("selected"); x.setAttribute("aria-pressed", "false"); });
+                b.classList.add("selected");
+                b.setAttribute("aria-pressed", "true");
+                button.dataset.size = size;
+            });
+            row.append(b);
+        });
+        box.append(title, row);
+        return box;
+    }
+
     function buildCard(item, index) {
-        const urls = (Array.isArray(item.images) && item.images.length) ? item.images : (item.image ? [item.image] : []);
+        const urls = urlsOf(item);
         // items with color circles keep their original links, so the colors still match their pictures
         const shownUrls = (item.colors && item.colors.length) ? urls : urls.map(light);
 
@@ -80,8 +156,8 @@
         img.loading = index < 4 ? "eager" : "lazy";   // the first pictures load at once, the rest when you scroll near them
         if (index === 0) img.fetchPriority = "high";
         img.decoding = "async";
-        img.src = shownUrls[0] || "";
-        img.alt = item.name;
+        if (shownUrls[0]) img.src = shownUrls[0];
+        img.alt = item.name || "";
         img.evanaImages = shownUrls.length > 1 ? shownUrls : [];   /* [] stops script.js from downloading the whole product list */   // script.js turns this into a swipe gallery
         imageBox.appendChild(img);
 
@@ -93,7 +169,7 @@
         tag.textContent = item.tag || "";
 
         const title = document.createElement("h3");
-        title.textContent = item.name;
+        title.textContent = item.name || "";
 
         const price = document.createElement("p");
         price.className = "price";
@@ -142,8 +218,22 @@
         // color circles: tap one and the pictures slide to the picture of that color
         if (item.colors && item.colors.length && window.EvanaColors) EvanaColors.mount(card, item.colors, button, optionsLabel || button);
 
+        // size boxes (only when sizes were written for this item)
+        const sizes = sizePicker(item, button);
+        if (sizes) info.insertBefore(sizes, button);
+
         card.append(imageBox, info);
         return card;
+    }
+
+    // one broken item must never stop the other items from showing
+    function safeCard(item, index) {
+        try { return buildCard(item, index); }
+        catch (e) {
+            console.warn("An item could not be shown:", item && item.name, e);
+            note("Item skipped (could not be drawn): " + (item && item.name) + " - " + describe(e));
+            return document.createComment("item skipped");
+        }
     }
 
     function render(categories) {
@@ -167,8 +257,8 @@
             grid.className = "product-grid";
             section.appendChild(grid);
             root.appendChild(section);
-            // 15 items per page, with page numbers underneath
-            EvanaPager.mount(grid, cat.items, buildCard);
+            // 16 items per page, with page numbers underneath
+            EvanaPager.mount(grid, cat.items, safeCard);
         });
         if (!shown) {
             const empty = document.createElement("p");
@@ -181,14 +271,24 @@
     function group(list) {
         const cats = [];
         list.forEach((item) => {
-            let cat = cats.filter((c) => c.category === item.category)[0];
-            if (!cat) { cat = { category: item.category, subtitle: "", items: [] }; cats.push(cat); }
+            const name = String(item.category || "").trim() || "New Collection";
+            let cat = cats.filter((c) => c.category === name)[0];
+            if (!cat) { cat = { category: name, subtitle: "", items: [] }; cats.push(cat); }
             cat.items.push(item);
         });
         return cats;
     }
 
-    // The first 15 items are remembered on this device (kept small), so the page shows instantly on the next visit
+    // a short fingerprint of a list, so the page is only redrawn when something really changed
+    function signature(list) {
+        return list.map((i) => [
+            i.id, i.name, i.price, i.category, i.tag, i.description, i.optionLabel,
+            (i.options || []).join(","), (i.sizes || []).join(","), JSON.stringify(i.colors || []),
+            urlsOf(i).map((u) => String(u).length).join("-")
+        ].join("|")).join("\n");
+    }
+
+    // The first items are remembered on this device (kept small), so the page shows instantly on the next visit
     // while the fresh list downloads in the background.
     const CACHE_KEY = "evanaCollectionCache2";
     const CACHE_ITEMS = 15;
@@ -202,48 +302,93 @@
     }
     function writeCache(list) {
         try {
-            let n = Math.min(CACHE_ITEMS, list.length);
-            while (n > 0) {
-                const text = JSON.stringify({ items: list.slice(0, n) });
-                if (text.length < 1000000) { localStorage.setItem(CACHE_KEY, text); return; }
-                n = Math.floor(n / 2);
+            const keep = [];
+            let size = 0;
+            for (const item of list.slice(0, CACHE_ITEMS)) {
+                const s = urlsOf(item).reduce((n, u) => n + String(u).length, 0) + 800;
+                if (size + s > 900000) break;
+                keep.push(item);
+                size += s;
             }
-            localStorage.removeItem(CACHE_KEY);
+            if (!keep.length) { localStorage.removeItem(CACHE_KEY); return; }
+            localStorage.setItem(CACHE_KEY, JSON.stringify({ items: keep }));
         } catch (e) {}
     }
     function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch (e) {} }
 
+    function pictureKinds(list) {
+        const k = { webp: 0, jpeg: 0, other: 0 };
+        list.forEach((i) => urlsOf(i).forEach((u) => {
+            const s = String(u);
+            if (s.indexOf("data:image/webp") === 0 || /\.webp(\?|$)/i.test(s)) k.webp++;
+            else if (s.indexOf("data:image/jpeg") === 0 || /\.jpe?g(\?|$)/i.test(s)) k.jpeg++;
+            else k.other++;
+        }));
+        return "webp " + k.webp + ", jpeg " + k.jpeg + ", other " + k.other;
+    }
+
     (async () => {
         let renderedKey = "";
         let finished = false;
-        const show = (list) => { renderedKey = JSON.stringify(list); render(group(list)); };
+        let cloud = null;
+        let failure = "";
+
+        // if the page is still empty after a few seconds, say so (slow phone connections)
+        setTimeout(() => {
+            if (!finished && !root.querySelector(".shop-section")) {
+                const p = root.querySelector("p");
+                if (p) p.textContent = "Loading the collection… this can take a few seconds on a slow connection.";
+            }
+        }, 7000);
+
+        const show = (list) => {
+            try { renderedKey = signature(list); render(group(list)); }
+            catch (e) { console.warn("The collection could not be drawn:", e); note("Could not draw the list: " + describe(e)); }
+        };
+
+        // the cloud code is loaded here, so a problem loading it can never leave the page stuck on "Loading…"
+        try { cloud = await import("./cloud.js"); }
+        catch (e) { failure = "cloud.js could not be loaded: " + describe(e); console.warn(failure); }
 
         const cached = readCache();
         if (cached && cached.items.length) show(cached.items);
+        note("Pictures saved on this device: " + (cached ? cached.items.length : 0) + " item(s)");
 
         let items = [];
         let loaded = false;                 // true when the cloud answered (even with an empty list)
-        if (cloud.configured) {
+        if (cloud && cloud.configured) {
             // the first 8 items arrive quickly and are shown while the whole list is still downloading
-            if (!cached) {
+            if (!cached && typeof cloud.listCollectionFirst === "function") {
                 cloud.listCollectionFirst(8)
                     .then((first) => { if (!finished && first.length) show(first); })
                     .catch(() => {});
             }
-            try { items = await cloud.listCollection(); loaded = true; }
-            catch (e) { console.warn("Could not load the collection:", e); }
+            try { items = await withTimeout(cloud.listCollection(), 40000); loaded = true; }
+            catch (e) { failure = "The cloud list could not be loaded: " + describe(e); console.warn(failure, e); }
+        } else if (cloud) {
+            failure = "The cloud is not set up (firebase-config.js is empty).";
         }
         finished = true;
 
+        note("Cloud: " + (cloud ? (cloud.configured ? "connected" : "not set up") : "not loaded"));
+        if (loaded) note("Items in the cloud: " + items.length + " (" + pictureKinds(items) + ")");
+        if (failure) note("Problem: " + failure);
+        try { note("Service worker controls this page: " + (navigator.serviceWorker && navigator.serviceWorker.controller ? "yes" : "no")); } catch (e) {}
+        if (DEBUG && window.caches && caches.keys) caches.keys().then((names) => note("Saved caches: " + (names.join(", ") || "none"))).catch(() => {});
+
         if (items.length) {
+            showNotice("");
             // do not redraw the page while a customer has an item open
-            if (JSON.stringify(items) !== renderedKey && !document.body.classList.contains("item-open")) show(items);
+            if (signature(items) !== renderedKey && !document.body.classList.contains("item-open")) show(items);
             writeCache(items);
             return;
         }
-        if (renderedKey && !loaded) return;   // cloud unreachable: keep showing the saved list
+        if (renderedKey && !loaded) {          // cloud unreachable: keep showing the saved list
+            showNotice("The newest items could not be loaded right now. Please refresh the page in a moment.");
+            return;
+        }
         clearCache();
-        // fallback: old collection-data.js (only loaded when the cloud is empty)
+        // fallback: old collection-data.js (only loaded when the cloud is empty or could not be reached)
         await new Promise((resolve) => {
             const s = document.createElement("script");
             s.src = "collection-data.js";
@@ -251,7 +396,9 @@
             document.head.appendChild(s);
         });
         const DATA = (typeof COLLECTION !== "undefined" && Array.isArray(COLLECTION)) ? COLLECTION : [];
-        render(DATA.map((c) => ({ category: c.category, subtitle: c.subtitle, items: c.items })));
+        try { render(DATA.map((c) => ({ category: c.category, subtitle: c.subtitle, items: c.items }))); }
+        catch (e) { console.warn("The saved list could not be drawn:", e); note("Could not draw the saved list: " + describe(e)); }
+        if (failure) showNotice("The newest items could not be loaded right now, so an older list is shown. Please refresh the page in a moment.");
     })();
     </script>
     <script src="extras.js"></script>
