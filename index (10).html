@@ -243,11 +243,13 @@
            { key: "perfumes",      label: "Perfumes",                    base: "images/cat-perfumes",      from: "Perfumes",                    cloud: ["Perfumes"] },
            { key: "bags",          label: "Bags",                        base: "images/cat-bags",          from: "Bags",                        cloud: ["Bags", "Wallets", "Portemonnaies"] },
            { key: "mens",          label: "Men's Collection",            base: "images/cat-mens",          from: "Men's Collection",            cloud: ["Men's Collection"] },
-           { key: "men-clothes",   label: "Men's Clothes",               base: "images/cat-men-clothes",   cloud: ["Men"],   sub: "Men's Clothes" },
-           { key: "men-shoes",     label: "Men's Shoes",                 base: "images/cat-men-shoes",     cloud: ["Men"],   sub: "Men's Shoes" },
-           { key: "women-clothes", label: "Women's Clothes",             base: "images/cat-women-clothes", cloud: ["Women"], sub: "Women's Clothes" },
-           { key: "women-shoes",   label: "Women's Shoes",               base: "images/cat-women-shoes",   cloud: ["Women"], sub: "Women's Shoes" },
+           { key: "men-clothes",   label: "Men's Clothes",               base: "images/cat-men-clothes",   cloud: ["Men"],   sub: "Men's Clothes", shoe: false },
+           { key: "men-shoes",     label: "Men's Shoes",                 base: "images/cat-men-shoes",     cloud: ["Men"],   sub: "Men's Shoes", shoe: true },
+           { key: "women-clothes", label: "Women's Clothes",             base: "images/cat-women-clothes", cloud: ["Women"], sub: "Women's Clothes", shoe: false },
+           { key: "women-shoes",   label: "Women's Shoes",               base: "images/cat-women-shoes",   cloud: ["Women"], sub: "Women's Shoes", shoe: true },
            { key: "makeup",       label: "Makeup and Creams",           base: "images/cat-makeup",        cloud: ["Makeup and Creams", "Makeup"] },
+           { key: "home",         label: "Home Needs",                  base: "images/cat-home",          pic: "images/home.jpeg",    from: "Home Needs",         cloud: ["Home Needs"] },
+           { key: "ramadan",      label: "Ramadan Collection",          base: "images/cat-ramadan",       pic: "images/ramadan.jpeg", from: "Ramadan Collection", cloud: ["Ramadan Collection"] }
        ];
        var EXTS = ["webp", "jpg", "png", "jpeg"];
        var CACHE_KEY = "evanaCatPics1";
@@ -304,19 +306,19 @@
            }
            return configPromise;
        }
+       function restBase(cfg) { return "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(cfg.projectId) + "/databases/(default)/documents"; }
        function restFirstImage(cat, name) {
            return getConfig().then(function (cfg) {
                if (!cfg || !cfg.projectId || !cfg.apiKey) throw new Error("no Firebase settings");
-               var filters = [{ fieldFilter: { field: { fieldPath: "category" }, op: "EQUAL", value: { stringValue: name } } }];
-               if (cat.sub) filters.push({ fieldFilter: { field: { fieldPath: "subcategory" }, op: "EQUAL", value: { stringValue: cat.sub } } });
+               var key = encodeURIComponent(cfg.apiKey);
+               var wantsSub = typeof cat.shoe === "boolean";
                var body = { structuredQuery: {
                    from: [{ collectionId: "products" }],
-                   where: filters.length > 1 ? { compositeFilter: { op: "AND", filters: filters } } : filters[0],
-                   select: { fields: [{ fieldPath: "image" }] },
-                   limit: 1
+                   where: { fieldFilter: { field: { fieldPath: "category" }, op: "EQUAL", value: { stringValue: name } } },
+                   select: { fields: [{ fieldPath: wantsSub ? "subcategory" : "image" }] },
+                   limit: wantsSub ? 100 : 1
                } };
-               return fetch("https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(cfg.projectId) +
-                       "/databases/(default)/documents:runQuery?key=" + encodeURIComponent(cfg.apiKey), {
+               return fetch(restBase(cfg) + ":runQuery?key=" + key, {
                    method: "POST",
                    headers: { "Content-Type": "application/json" },
                    body: JSON.stringify(body)
@@ -324,9 +326,21 @@
                    if (!r.ok) throw new Error("Firestore answered " + r.status);
                    return r.json();
                }).then(function (rows) {
-                   var doc = rows && rows[0] && rows[0].document;
-                   var f = doc && doc.fields && doc.fields.image;
-                   return (f && f.stringValue) || "";
+                   rows = (rows || []).filter(function (r) { return r && r.document; });
+                   if (!wantsSub) {
+                       var f = rows[0] && rows[0].document.fields && rows[0].document.fields.image;
+                       return (f && f.stringValue) || "";
+                   }
+                   /* clothes = any subcategory without "shoe" in its name, shoes = with "shoe" (same rule as the products page) */
+                   var hit = rows.filter(function (r) {
+                       var sf = r.document.fields && r.document.fields.subcategory;
+                       var sub = String((sf && sf.stringValue) || "").toLowerCase();
+                       return (sub.indexOf("shoe") !== -1) === cat.shoe;
+                   })[0];
+                   if (!hit) return "";
+                   return fetch(restBase(cfg) + "/products/" + hit.document.name.split("/").pop() + "?mask.fieldPaths=image&key=" + key)
+                       .then(function (r) { return r.ok ? r.json() : null; })
+                       .then(function (d) { var f = d && d.fields && d.fields.image; return (f && f.stringValue) || ""; });
                });
            });
        }
