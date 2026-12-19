@@ -126,6 +126,23 @@
       <p class="msg" id="msg"></p>
     </div>
 
+    <h2>Move a whole section to another section</h2>
+    <div class="panel">
+      <p class="hint">Moves ALL items of one collection section into another section of the collection page (for example everything in "New Collection" into "Christmas Collection"). Photos and prices stay the same.</p>
+      <div class="row2">
+        <div>
+          <label for="secFrom">Move ALL items of this section</label>
+          <select id="secFrom"></select>
+        </div>
+        <div>
+          <label for="secTo">To section</label>
+          <input id="secTo" list="categoryList" value="Christmas Collection">
+        </div>
+      </div>
+      <button id="secMoveBtn" type="button">MOVE SECTION</button>
+      <p class="msg" id="secMsg"></p>
+    </div>
+
     <h2>Move items to a shop category</h2>
     <div class="panel">
       <p class="hint">Moves items off the collection page into a shop category (Accessories, Perfumes, Bags, Makeup and Creams, Home Needs ...). Move one item with the "Move" button on its card below, or a whole collection section at once here.</p>
@@ -462,6 +479,8 @@ function renderSaved() {
   const byCat = {};
   saved.forEach((it) => { (byCat[it.category] = byCat[it.category] || []).push(it); });
   fillSel($("moveFrom"), Object.keys(byCat), $("moveFrom").value);
+  fillSel($("secFrom"), Object.keys(byCat), $("secFrom").value);
+  Array.from($("secFrom").options).forEach((o) => { o.textContent = o.value + " (" + byCat[o.value].length + ")"; });
   Array.from($("moveFrom").options).forEach((o) => { o.textContent = o.value + " (" + byCat[o.value].length + ")"; });
   Object.keys(byCat).forEach((c) => {
     const b = document.createElement("button");
@@ -564,6 +583,26 @@ $("moveAllBtn").addEventListener("click", async function () {
     await loadSaved();
     say("moveMsg", items.length + " item(s) moved to " + $("moveCat").value + ".", "ok");
   } catch (e) { say("moveMsg", "Could not move: " + (e && e.message ? e.message : e), "err"); await loadSaved(); }
+  btn.disabled = false;
+});
+
+/* ----- move a whole collection section into another section ----- */
+$("secMoveBtn").addEventListener("click", async function () {
+  const btn = this, from = $("secFrom").value, to = $("secTo").value.trim();
+  const items = saved.filter((x) => x.category === from);
+  if (!to) { say("secMsg", "Please type the section to move them to.", "err"); return; }
+  if (!items.length) { say("secMsg", "There are no items to move.", "err"); return; }
+  if (from === to) { say("secMsg", "Choose two different sections.", "err"); return; }
+  if (!confirm("Move ALL " + items.length + " items of \"" + from + "\" into \"" + to + "\"?")) return;
+  btn.disabled = true;
+  try {
+    for (let i = 0; i < items.length; i++) {
+      say("secMsg", "Moving " + (i + 1) + " of " + items.length + "…");
+      await cloud.saveCollectionItem(items[i].id, { category: to });
+    }
+    await loadSaved();
+    say("secMsg", items.length + " item(s) moved to \"" + to + "\". They show on the collection page now.", "ok");
+  } catch (e) { say("secMsg", "Could not move: " + (e && e.message ? e.message : e), "err"); await loadSaved(); }
   btn.disabled = false;
 });
 
