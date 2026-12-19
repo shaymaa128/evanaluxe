@@ -4,7 +4,13 @@
 
 (function () {
   // ---------- 1) First "Add to cart" popup (once per visit) ----------
+  // Shows the 2 option pictures (images/options1.webp and images/options2.webp).
+  // It closes when the customer clicks OK or the X in the top right corner.
   var SEEN_KEY = "evana_price_note_seen";
+  var PICTURES = [
+    { src: "images/options1.webp", alt: "Option 1" },
+    { src: "images/options2.webp", alt: "Option 2" }
+  ];
 
   // For testing: open any page with ?resetpopup in the address to see the popup again
   try {
@@ -18,24 +24,60 @@
     try { sessionStorage.setItem(SEEN_KEY, "1"); } catch (e) {}
   }
 
-  function showPriceNote() {
+  function showOptionsPopup() {
     var overlay = document.createElement("div");
+    overlay.id = "evanaOptionsPopup";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
     overlay.style.cssText =
       "position:fixed;inset:0;background:rgba(59,42,32,.55);z-index:99999;" +
       "display:flex;align-items:center;justify-content:center;padding:16px;";
-    overlay.innerHTML =
-      '<div style="background:#fffdf9;max-width:340px;width:100%;padding:24px;border-radius:12px;' +
-      'text-align:left;direction:ltr;font-family:inherit;box-shadow:0 10px 30px rgba(0,0,0,.4);">' +
-      '<h3 style="margin:0 0 10px;color:#8b5a2b;">Please note</h3>' +
-      '<p style="margin:0 0 18px;line-height:1.5;color:#3b2a20;font-weight:bold;">The price shown is for 1 item - option 1 from left to right</p>' +
-      '<button id="evanaOk" style="background:#8b5a2b;color:#fff;border:0;padding:10px 28px;' +
-      'border-radius:6px;font-size:1rem;cursor:pointer;float:right;">OK</button>' +
-      '<div style="clear:both"></div></div>';
-    document.body.appendChild(overlay);
-    // Closes ONLY when OK is clicked (clicking outside does nothing)
-    overlay.querySelector("#evanaOk").addEventListener("click", function () {
-      overlay.remove();
+
+    var box = document.createElement("div");
+    box.style.cssText =
+      "position:relative;background:#fffdf9;width:100%;max-width:560px;max-height:92vh;overflow:auto;" +
+      "padding:46px 16px 18px;border-radius:12px;text-align:center;direction:ltr;" +
+      "box-shadow:0 10px 30px rgba(0,0,0,.4);box-sizing:border-box;";
+
+    // X in the top right corner
+    var close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close");
+    close.textContent = "×";
+    close.style.cssText =
+      "position:absolute;top:8px;right:10px;width:34px;height:34px;padding:0 0 3px;" +
+      "background:transparent;border:1px solid #dcc7b0;border-radius:50%;color:#8b5a2b;" +
+      "font-size:24px;line-height:1;cursor:pointer;";
+
+    // the 2 option pictures, side by side
+    var row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:10px;justify-content:center;align-items:flex-start;";
+    PICTURES.forEach(function (p) {
+      var img = document.createElement("img");
+      img.src = p.src;
+      img.alt = p.alt;
+      img.style.cssText =
+        "flex:1 1 0;min-width:0;width:50%;max-height:56vh;object-fit:contain;" +
+        "background:#f6eee4;border:1px solid #dcc7b0;border-radius:8px;display:block;";
+      row.appendChild(img);
     });
+
+    var ok = document.createElement("button");
+    ok.type = "button";
+    ok.textContent = "OK";
+    ok.style.cssText =
+      "margin-top:16px;background:#8b5a2b;color:#fff;border:0;padding:10px 40px;" +
+      "border-radius:6px;font-size:1rem;cursor:pointer;";
+
+    function closePopup() { overlay.remove(); }
+    // Closes ONLY with OK or X (clicking outside does nothing)
+    ok.addEventListener("click", closePopup);
+    close.addEventListener("click", closePopup);
+
+    box.append(close, row, ok);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    ok.focus();
   }
 
   // Runs alongside your existing add-to-cart code (does not replace it)
@@ -43,7 +85,7 @@
     var btn = e.target.closest(".add-button, .add-to-cart, [data-add-to-cart]");
     if (btn && !alreadySeen()) {
       markSeen();
-      showPriceNote();
+      showOptionsPopup();
     }
   }, true);
 

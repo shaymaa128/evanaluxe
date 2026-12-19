@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EVANA LUXE | Luxury 18K Gold Dipped Accessories</title>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preload" as="image" href="images/slide1.webp" fetchpriority="high">
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+    <style>
+    /* Category slider under the EVANA LUXE banner */
+    .cat-slider-section { padding: 48px 0 36px; text-align: center; }
+    .cat-slider-section[hidden] { display: none; }
+    .cat-slider-section h2 { margin-bottom: 24px; color: var(--choc, #4a2f1d); font: normal clamp(26px, 4vw, 36px) Georgia, serif; }
+    .cat-slider { position: relative; max-width: 1180px; margin: 0 auto; padding: 0 5%; }
+    .cat-track { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 4px 0 10px; }
+    .cat-track::-webkit-scrollbar { display: none; }
+    .cat-card { flex: 0 0 calc((100% - 48px) / 4); scroll-snap-align: start; display: block; overflow: hidden; background: #fff; border: 1px solid var(--tan, #dcc7b0); border-radius: 10px; text-align: center; transition: transform .25s ease, box-shadow .25s ease; }
+    .cat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(107, 68, 40, .18); }
+    .cat-card img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: var(--sand, #f6eee4); }
+    .cat-ph { display: flex; align-items: center; justify-content: center; aspect-ratio: 1 / 1; padding: 16px; background: linear-gradient(160deg, #f6eee4, #dcc7b0); color: var(--mocha, #6b4428); font: normal 20px Georgia, serif; letter-spacing: 1px; }
+    .cat-card span { display: block; padding: 13px 8px; color: var(--brown, #8b5a2b); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+    .cat-arrow { position: absolute; top: calc(50% - 26px); z-index: 2; width: 40px; height: 40px; padding: 0 0 4px; border: 1px solid var(--brown, #8b5a2b); border-radius: 50%; background: rgba(255, 253, 249, .95); color: var(--brown, #8b5a2b); font-size: 24px; line-height: 1; cursor: pointer; }
+    .cat-arrow:hover { background: var(--brown, #8b5a2b); color: #fff; }
+    .cat-prev { left: 0; } .cat-next { right: 0; }
+    @media (max-width: 900px) { .cat-card { flex-basis: calc((100% - 16px) / 2); } }
+    @media (max-width: 520px) { .cat-slider { padding: 0 4%; } .cat-card { flex-basis: 72%; } }
+    @media (hover: none) { .cat-arrow { display: none; } }
+    /* Button under the banner: opens the new collection page at the Christmas Collection */
+    .christmas-link-wrap { padding: 26px 5% 0; text-align: center; }
+    .christmas-link { display: inline-block; padding: 15px 34px; background: var(--brown, #8b5a2b); color: #fff; border: 1px solid var(--brown, #8b5a2b); border-radius: 3px; font-size: 13px; font-weight: bold; letter-spacing: 2px; transition: background .3s ease; }
+    .christmas-link:hover, .christmas-link:focus-visible { background: var(--mocha, #6b4428); color: #fff; }
+    /* EVANA LUXE title: smaller, sits on the sliding pictures */
+    .hero-banner .hero-banner-title { font-size: clamp(26px, 4.6vw, 54px); letter-spacing: 5px; }
+    .hero-banner .hero-banner-sub { font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="announcement">
+        ✨ SPECIAL OFFERS  ✨
+    </div>
+
+    <!-- Header, About-first navigation and cart drawer are added by script.js on every page -->
+
+    <main>
+
+        <section class="hero-image-only" id="home">
+            <a href="collection.html" class="hero-banner" aria-label="Discover New collection">
+                <span class="hero-slides" id="heroSlides" aria-hidden="true"></span>
+                <span class="hero-banner-eyebrow">LUXURY 18K GOLD DIPPED ACCESSORIES</span>
+                <span class="hero-banner-title">EVANA LUXE</span>
+                <span class="hero-banner-line"></span>
+                <span class="hero-banner-sub">Luxury in every detail</span>
+                <span class="hero-banner-button">DISCOVER NEW COLLECTION</span>
+            </a>
+        </section>
+
+        <div class="christmas-link-wrap">
+            <a class="christmas-link" href="collection.html?show=christmas">🎄 CHRISTMAS COLLECTION</a>
+        </div>
+
+                <section class="cat-slider-section" id="categories" hidden>
+            <p class="eyebrow">SHOP BY CATEGORY</p>
+            <h2>Our Categories</h2>
+            <div class="cat-slider">
+                <div class="cat-track" id="catTrack"></div>
+                <button type="button" class="cat-arrow cat-prev" id="catPrev" aria-label="Previous categories">‹</button>
+                <button type="button" class="cat-arrow cat-next" id="catNext" aria-label="Next categories">›</button>
+            </div>
+        </section>
+
+        <section class="about-section" id="about">
+            <p class="eyebrow">OUR PHILOSOPHY</p>
+            <h2>Luxury in Every Detail</h2>
+            <p>Evana Luxe brings together elegant accessories designed to make every look feel special. Our collection includes beautiful 18K gold dipped bracelets, rings, necklaces, and sunglasses for different styles and occasions. Each piece is selected to add a touch of charm without making your outfit feel overdone.</p>
+        </section>
+
+        <section class="newsletter" id="contact">
+            <p class="eyebrow">STAY IN TOUCH</p>
+            <h2>Let's Talk Accessories</h2>
+            <p>Contact us</p>
+            <div class="social-links">
+
+                <!-- WhatsApp -->
+                <a href="https://wa.me/96171102868"
+                   class="social-icon whatsapp"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   aria-label="WhatsApp">
+                    <span>WA</span>
+                </a>
+
+                <!-- Facebook -->
+                <a href="https://www.facebook.com/share/1Fqqac2zBi/?mibextid=wwXIfr"
+                   class="social-icon facebook"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   aria-label="Facebook">
+                    <span>f</span>
+                </a>
+
+                <!-- Instagram -->
+                <a href="https://www.instagram.com/luxeevana/"
+                   class="social-icon instagram"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   aria-label="Instagram">
+                    <span>◎</span>
+                </a>
+
+                <!-- TikTok -->
+                <a href="https://www.tiktok.com/@evanaluxe2"
+                   class="social-icon tiktok"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   aria-label="TikTok">
+                    <span>♪</span>
+                </a>
+
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Accessories that make you shine ✨</p>
+        <p class="copyright">© 2026 Evana Luxe</p>
+    </footer>
+   <script src="extras.js" defer></script>
+      <script>
+   /* Banner slideshow: pictures slide1..slide4 from the images folder (any common extension).
+      The names that were found are remembered on the device, so the next visit shows the banner at once
+      without looking for them again. */
+   (function () {
+       var box = document.getElementById("heroSlides");
+       if (!box) return;
+       var CK = "evanaSlidesCache2";
+       var exts = ["webp", "jpg", "jpeg", "png"];   /* WebP first: it is the smallest and is tried first */
+       var timer = 0;
+
+       function find(n, done) {
+           /* tries the file names one after another and stops at the first one that exists */
+           var list = [];
+           /* accepts "slides (1).jpg" (Windows copy names), slide1.jpg and slides1.jpg */
+           ["slide" + n, "slides" + n, "slides (" + n + ")"].forEach(function (b) {
+               exts.forEach(function (e) { list.push("images/" + b + "." + e); });
+           });
+           var i = 0;
+           (function next() {
+               if (i >= list.length) { done(null); return; }
+               var u = list[i++], img = new Image();
+               img.onload = function () { done(u); };
+               img.onerror = next;
+               img.src = u;
+           })();
+       }
+
+       function show(urls) {
+           urls = urls.filter(Boolean);
+           clearInterval(timer);
+           box.replaceChildren();
+           if (!urls.length) return;
+           function add(u, on) {
+               var d = document.createElement("span");
+               d.className = "hero-slide" + (on ? " is-on" : "");
+               d.style.backgroundImage = "url('" + u + "')";
+               box.appendChild(d);
+           }
+           add(urls[0], true);
+           document.querySelector(".hero-banner").classList.add("has-slides");
+           if (urls.length < 2) return;
+           /* the other pictures are added once the first one is on screen, so the first one loads fastest */
+           var first = new Image();
+           first.onload = first.onerror = function () {
+               /* pictures 2-4 are only added when the browser is idle, so they never slow the first picture */
+               (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(function () {
+               urls.slice(1).forEach(function (u) { add(u, false); });
+               var slides = box.children, cur = 0;
+               timer = setInterval(function () {
+                   slides[cur].classList.remove("is-on");
+                   cur = (cur + 1) % slides.length;
+                   slides[cur].classList.add("is-on");
+               }, 4500);
+               });
+           };
+           first.src = urls[0];
+       }
+
+       function probe() {
+           var found = [], pending = 4;
+           for (var n = 1; n <= 4; n++) (function (n) {
+               find(n, function (url) {
+                   found[n - 1] = url;
+                   if (--pending === 0) {
+                       var urls = found.filter(Boolean);
+                       /* remembered only when all 4 pictures were found, so a missing one is looked for again next time */
+                       if (urls.length === 4) { try { localStorage.setItem(CK, JSON.stringify(urls)); } catch (e) {} }
+                       show(urls);
+                   }
+               });
+           })(n);
+       }
+
+       try { if (location.search.indexOf("nocache") !== -1) localStorage.removeItem(CK); } catch (e) {}
+       var cached = [];
+       try { cached = JSON.parse(localStorage.getItem(CK) || "[]"); } catch (e) { cached = []; }
+       if (Array.isArray(cached) && cached.length === 4) {
+           show(cached);
+           /* if any picture was renamed or removed, look for the pictures again */
+           var redo = false;
+           cached.forEach(function (u) {
+               var test = new Image();
+               test.onerror = function () {
+                   if (redo) return;
+                   redo = true;
+                   try { localStorage.removeItem(CK); } catch (e) {}
+                   probe();
+               };
+               test.src = u;
+           });
+       } else {
+           probe();
+       }
+   })();
+   </script>
+   
+      <script>
+   /* Category slider: ALL categories are always shown. The picture of each one is taken from:
+        1) images/cat-xxxx.(jpg|png|webp)  <- your own main picture (names below)
+        2) the first product of that category (products.json)
+        3) a small copy remembered on this device (so the next visit is instant)
+        4) the first product of that category in your online product list. Only ONE picture is asked for,
+           in a light way, without loading the whole Firebase library (the old way is the backup)
+        5) a plain colored card with the category name
+      Own picture names: cat-accessories, cat-gold, cat-perfumes, cat-bags, cat-mens,
+      cat-men-clothes, cat-men-shoes, cat-women-clothes, cat-women-shoes, cat-makeup, cat-home
+      To forget the remembered copies: open the home page with ?nocache at the end of the address. */
+   (function () {
+       var CATEGORIES = [
+           { key: "accessories",   label: "Accessories",                 base: "images/cat-accessories",   from: "Accessories",                 cloud: ["Accessories"] },
+           { key: "brazilian",     label: "18K Gold Dipped Accessories", base: "images/cat-gold",          from: "18K Gold Dipped Accessories", cloud: ["18K Gold Dipped Accessories", "Brazilian Gold Accessories"] },
+           { key: "perfumes",      label: "Perfumes",                    base: "images/cat-perfumes",      from: "Perfumes",                    cloud: ["Perfumes"] },
+           { key: "bags",          label: "Bags",                        base: "images/cat-bags",          from: "Bags",                        cloud: ["Bags", "Wallets", "Portemonnaies"] },
+           { key: "mens",          label: "Men's Collection",            base: "images/cat-mens",          from: "Men's Collection",            cloud: ["Men's Collection"] },
+           { key: "men-clothes",   label: "Men's Clothes",               base: "images/cat-men-clothes",   cloud: ["Men"],   sub: "Men's Clothes" },
+           { key: "men-shoes",     label: "Men's Shoes",                 base: "images/cat-men-shoes",     cloud: ["Men"],   sub: "Men's Shoes" },
+           { key: "women-clothes", label: "Women's Clothes",             base: "images/cat-women-clothes", cloud: ["Women"], sub: "Women's Clothes" },
+           { key: "women-shoes",   label: "Women's Shoes",               base: "images/cat-women-shoes",   cloud: ["Women"], sub: "Women's Shoes" },
+           { key: "makeup",       label: "Makeup and Creams",           base: "images/cat-makeup",        cloud: ["Makeup and Creams", "Makeup"] },
+       ];
+       var EXTS = ["webp", "jpg", "png", "jpeg"];
+       var CACHE_KEY = "evanaCatPics1";
+       var FOUND_KEY = "evanaCatFound1";   /* remembers which picture file worked for each category */
+       var CACHE_HOURS = 12;
+       var section = document.getElementById("categories");
+       var track = document.getElementById("catTrack");
+       if (!section || !track) return;
+
+       /* ---- small copies remembered on this device ---- */
+       try { if (location.search.indexOf("nocache") !== -1) { localStorage.removeItem(CACHE_KEY); localStorage.removeItem(FOUND_KEY); } } catch (e) {}
+       var cache = {};
+       try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}") || {}; } catch (e) { cache = {}; }
+       function saveCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch (e) {} }
+       function cachedPicture(key) {
+           var e = cache[key];
+           return (e && e.src && (Date.now() - e.t) < CACHE_HOURS * 3600000) ? e.src : "";
+       }
+       var found = {};
+       try { found = JSON.parse(localStorage.getItem(FOUND_KEY) || "{}") || {}; } catch (e) { found = {}; }
+       function rememberFound(key, src) {
+           if (found[key] === src) return;
+           found[key] = src;
+           try { localStorage.setItem(FOUND_KEY, JSON.stringify(found)); } catch (e) {}
+       }
+       function makeThumb(src, done) {
+           var im = new Image();
+           im.onload = function () {
+               try {
+                   var s = Math.min(1, 520 / Math.max(im.naturalWidth, im.naturalHeight));
+                   var c = document.createElement("canvas");
+                   c.width = Math.max(1, Math.round(im.naturalWidth * s));
+                   c.height = Math.max(1, Math.round(im.naturalHeight * s));
+                   c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+                   done(c.toDataURL("image/jpeg", 0.72));
+               } catch (e) { done(""); }
+           };
+           im.onerror = function () { done(""); };
+           im.src = src;
+       }
+
+       fetch("products.json")
+           .then(function (r) { return r.ok ? r.json() : []; })
+           .catch(function () { return []; })
+           .then(build);
+
+       /* ---- light way: ask Firestore directly for ONE field of ONE product ---- */
+       var configPromise = null;
+       function getConfig() {
+           if (!configPromise) {
+               configPromise = import("./firebase-config.js")
+                   .then(function (m) { return m.firebaseConfig || null; })
+                   .catch(function () { return null; });
+           }
+           return configPromise;
+       }
+       function restFirstImage(cat, name) {
+           return getConfig().then(function (cfg) {
+               if (!cfg || !cfg.projectId || !cfg.apiKey) throw new Error("no Firebase settings");
+               var filters = [{ fieldFilter: { field: { fieldPath: "category" }, op: "EQUAL", value: { stringValue: name } } }];
+               if (cat.sub) filters.push({ fieldFilter: { field: { fieldPath: "subcategory" }, op: "EQUAL", value: { stringValue: cat.sub } } });
+               var body = { structuredQuery: {
+                   from: [{ collectionId: "products" }],
+                   where: filters.length > 1 ? { compositeFilter: { op: "AND", filters: filters } } : filters[0],
+                   select: { fields: [{ fieldPath: "image" }] },
+                   limit: 1
+               } };
+               return fetch("https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(cfg.projectId) +
+                       "/databases/(default)/documents:runQuery?key=" + encodeURIComponent(cfg.apiKey), {
+                   method: "POST",
+                   headers: { "Content-Type": "application/json" },
+                   body: JSON.stringify(body)
+               }).then(function (r) {
+                   if (!r.ok) throw new Error("Firestore answered " + r.status);
+                   return r.json();
+               }).then(function (rows) {
+                   var doc = rows && rows[0] && rows[0].document;
+                   var f = doc && doc.fields && doc.fields.image;
+                   return (f && f.stringValue) || "";
+               });
+           });
+       }
+
+       /* ---- old way (backup): loads the Firebase library ---- */
+       function sdkFromCloud(cat) {
+           return import("./cloud.js").then(function (cloud) {
+               if (!cloud.configured || !cloud.firstProductImage) return "";
+               var i = 0;
+               function next() {
+                   if (i >= cat.cloud.length) return Promise.resolve("");
+                   return cloud.firstProductImage(cat.cloud[i++], cat.sub).then(function (url) { return url || next(); });
+               }
+               return next();
+           }).catch(function () { return ""; });
+       }
+
+       function fromCloud(cat) {
+           if (!cat.cloud) return Promise.resolve("");
+           var i = 0;
+           function next() {
+               if (i >= cat.cloud.length) return Promise.resolve("");
+               return restFirstImage(cat, cat.cloud[i++]).then(function (url) { return url || next(); });
+           }
+           return next().catch(function () { return sdkFromCloud(cat); });
+       }
+
+       function build(products) {
+           var firstPicture = {};
+           products.forEach(function (p) {
+               if (p.image && !firstPicture[p.category]) firstPicture[p.category] = p.image;
+           });
+
+           CATEGORIES.forEach(function (cat) {
+               var candidates = EXTS.map(function (e) { return cat.base + "." + e; });
+               if (cat.pic) candidates.unshift(cat.pic.replace(/\.\w+$/, ".webp"), cat.pic);   // the .webp copy first, then the original   // your chosen main picture (home.jpeg / ramadan.jpeg) comes first
+               if (cat.from && firstPicture[cat.from]) candidates.push(firstPicture[cat.from]);
+               if (found[cat.key]) candidates.unshift(found[cat.key]);   // the file that worked last time goes first
+
+               var link = document.createElement("a");
+               link.className = "cat-card";
+               link.href = "products.html?cat=" + cat.key;
+               var img = document.createElement("img");
+               img.alt = cat.label;
+               img.loading = "lazy";
+               img.decoding = "async";
+               img.width = 400; img.height = 400;
+               var name = document.createElement("span");
+               name.textContent = cat.label;
+               link.append(img, name);
+
+               var n = 0, triedCache = false, triedCloud = false, fromCache = false;
+               img.addEventListener("load", function () {
+                   if (fromCache) return;
+                   var shown = img.currentSrc || img.src || "";
+                   if (shown && shown.indexOf("data:") !== 0 && shown.indexOf("blob:") !== 0) rememberFound(cat.key, img.getAttribute("src"));
+                   if (shown.indexOf("data:") === 0) {          // a picture that came from the cloud: remember a small copy
+                       makeThumb(shown, function (t) {
+                           if (t) { cache[cat.key] = { src: t, t: Date.now() }; saveCache(); }
+                       });
+                   }
+               });
+               img.addEventListener("error", function () {
+                   n++;
+                   if (n < candidates.length) { img.src = candidates[n]; return; }
+                   if (!triedCache) {
+                       triedCache = true;
+                       var remembered = cachedPicture(cat.key);
+                       if (remembered) { fromCache = true; img.src = remembered; return; }
+                   }
+                   if (!triedCloud) {
+                       triedCloud = true;
+                       fromCache = false;
+                       fromCloud(cat).then(function (url) {
+                           if (url) img.src = url;
+                           else placeholder();
+                       });
+                       return;
+                   }
+                   placeholder();
+               });
+               function placeholder() {
+                   var ph = document.createElement("div");
+                   ph.className = "cat-ph";
+                   ph.textContent = cat.label;
+                   img.replaceWith(ph);
+               }
+               img.src = candidates[0];
+               track.appendChild(link);
+           });
+           section.hidden = false;
+           start();
+       }
+
+       function step() {
+           var card = track.firstElementChild;
+           return card ? card.getBoundingClientRect().width + 16 : track.clientWidth;
+       }
+       function move(dir) {
+           var atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 6;
+           if (dir > 0 && atEnd) track.scrollTo({ left: 0, behavior: "smooth" });
+           else track.scrollBy({ left: dir * step(), behavior: "smooth" });
+       }
+
+       function start() {
+           document.getElementById("catPrev").addEventListener("click", function () { move(-1); });
+           document.getElementById("catNext").addEventListener("click", function () { move(1); });
+           if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+           var paused = false;
+           ["pointerenter", "touchstart", "focusin"].forEach(function (ev) { section.addEventListener(ev, function () { paused = true; }, { passive: true }); });
+           ["pointerleave", "touchend", "focusout"].forEach(function (ev) { section.addEventListener(ev, function () { paused = false; }, { passive: true }); });
+           setInterval(function () { if (!paused && !document.hidden) move(1); }, 3500);
+       }
+   })();
+   </script>
+   
+</body>
+</html>
