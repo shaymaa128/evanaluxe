@@ -1051,6 +1051,29 @@
         return cloudPromise;
     }
 
+    /* FULL PICTURES: the lists show small copies (fast). When a customer opens an item, its full-quality
+       pictures are fetched (one small request) and swapped in. */
+    function upgradePhotos(card) {
+        const id = card.dataset.docId, col = card.dataset.col;
+        if (!id || !col || card.dataset.fullDone) return;
+        card.dataset.fullDone = "1";
+        getCloud().then((cloud) => {
+            if (!cloud || !cloud.getFullPhotos) return null;
+            return cloud.getFullPhotos(col, id).then((map) => ({ cloud, map }));
+        }).then((res) => {
+            if (!res || !res.map) return;
+            card.querySelectorAll("img").forEach((img) => {
+                const src = img.getAttribute("src") || "";
+                if (src.indexOf("data:") !== 0) return;
+                const full = res.map[res.cloud.photoKey(src)];
+                if (!full) return;
+                const loader = new Image();
+                loader.onload = () => { img.src = full; };   // swapped only when it is ready, so the picture never flashes empty
+                loader.src = full;
+            });
+        }).catch(() => { /* the small pictures stay: nothing breaks */ });
+    }
+
     let galleryMapPromise = null;
     function loadGalleryMap() {
         if (!galleryMapPromise) {
@@ -1401,6 +1424,7 @@
         document.body.classList.add("item-open");
         openState = { card, marker, key, scrollY: window.scrollY };
         setMenu(false);
+        upgradePhotos(card);
 
         if (mode === "hash") history.replaceState(null, "", location.pathname + location.search);
         if (mode !== "none") history.pushState({ evanaItem: key }, "", "#item=" + encodeURIComponent(key));
@@ -1558,7 +1582,7 @@
             if (event.defaultPrevented) return;
             const card = event.target.closest(".product-card, .saved-product-card");
             if (!card || card.classList.contains("is-detail")) return;
-            if (!event.target.closest(".product-image, .product-info h3, .product-info .price, .product-info .category, .product-description, .saved-product-card > img, .zoom-frame")) return;
+            if (!event.target.closest(".product-image, .product-info h3, .product-info .price, .product-info .category, .product-description, .saved-product-card > img, .saved-product-card > h3, .saved-product-card > .sale-price, .zoom-frame")) return;
             if (event.target.closest("button, a, select, input, label, .swipe-arrow, .swipe-dots, .color-picker, .size-picker")) return;
             openItem(card, "push");
         });

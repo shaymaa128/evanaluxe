@@ -1,4 +1,4 @@
-// EVANA LUXE — cloud layer (Firebase sign-in + Firestore + Cloudinary pictures).
+// EVANA LUXE — cloud layer (Firebase sign-in + Firestore). Pictures: small copy in the item, full copy in a side document.
 // Loaded on demand by script.js, products.html and admin.html.
 import { firebaseConfig, ADMIN_EMAIL } from "./firebase-config.js";
 
@@ -9,6 +9,10 @@ let fb = null;       // firebase modules + instances
 let productsCache = null;
 let readyPromise = null;
 let litePromise = null;
+const PH = "ph_";                       // full-size photos of an item are kept in a small side document: "ph_" + the item id
+const fullCache = new Map();
+const isData = (u) => typeof u === "string" && u.indexOf("data:") === 0;
+const notPhotoDoc = (d) => d.id.indexOf(PH) !== 0;
 
 // Light start for visitors: only the small Firestore "lite" library (no sign-in library, no waiting for sign-in).
 // Admin pages call init() first (sign-in), and then they use the full version automatically.
@@ -104,7 +108,7 @@ export async function listProducts() {
     productsCache = (async () => {
       const f = await reader();
       const snap = await f.store.getDocs(f.store.collection(f.db, "products"));
-      return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+      return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }))
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     })();
     productsCache.catch(() => { productsCache = null; });
@@ -115,7 +119,7 @@ export async function listProductsFor(names) {   // only the products of one cat
   const f = await reader();
   const q = f.store.query(f.store.collection(f.db, "products"), f.store.where("category", "in", names));
   const snap = await f.store.getDocs(q);
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+  return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }))
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
 export async function firstProductImage(category, subcategory) {   // one picture only (used by the category slider)
@@ -131,6 +135,7 @@ export async function saveProduct(id, data) {
   productsCache = null;
   const ref = id ? fb.store.doc(fb.db, "products", String(id))
                  : fb.store.doc(fb.store.collection(fb.db, "products"));
+  if (data && data.images) await savePhotosFor("products", ref.id, data.images);
   await fb.store.setDoc(ref, data, { merge: true });
   return ref.id;
 }
@@ -138,6 +143,7 @@ export async function deleteProduct(id) {
   await init();
   productsCache = null;
   await fb.store.deleteDoc(fb.store.doc(fb.db, "products", String(id)));
+  try { await fb.store.deleteDoc(fb.store.doc(fb.db, "products", PH + String(id))); } catch (e) { /* no side document */ }
 }
 export async function saveMany(items) {          // items: [{id, data}]
   await init();
@@ -152,17 +158,23 @@ export async function saveMany(items) {          // items: [{id, data}]
 export async function deleteMany(ids) {
   await init();
   productsCache = null;
-  for (let i = 0; i < ids.length; i += 400) {
+  for (let i = 0; i < ids.length; i += 200) {
     const batch = fb.store.writeBatch(fb.db);
-    ids.slice(i, i + 400).forEach((id) => batch.delete(fb.store.doc(fb.db, "products", String(id))));
+    ids.slice(i, i + 200).forEach((id) => {
+      batch.delete(fb.store.doc(fb.db, "products", String(id)));
+      batch.delete(fb.store.doc(fb.db, "products", PH + String(id)));
+    });
     await batch.commit();
   }
 }
 
-/* ---- pictures: converted to WebP, shrunk, and stored inside the product itself (no extra service, free) ----
-   Any picture the browser can open (JPG, PNG, WebP, ...) is turned into a WebP picture automatically when it is uploaded,
-   so there is no need to convert it in Squoosh first. A browser that cannot make WebP (some old Safari versions)
-   makes a JPEG instead, so an upload never fails because of the format. */
+/* ---- pictures: TWO copies of every photo (both WebP) ----------------------------------------------------
+   1) a SMALL copy (about 400 px, ~15 KB) saved inside the product. Lists, categories, the collection page,
+      the cart and the receipt all use it, so pages open fast.
+   2) a FULL copy (up to 1000 px) saved in a side document ("ph_" + the product id). It is downloaded only
+      when a customer opens an item, and the small picture is swapped for the full one.
+   Any picture type (JPG, PNG, WebP...) is converted automatically when it is uploaded. A browser that cannot
+   make WebP (some old Safari versions) makes a JPEG instead, so an upload never fails because of the format. */
 let webpOK = null;
 function canMakeWebp() {
   if (webpOK === null) {
@@ -176,75 +188,181 @@ function canMakeWebp() {
 }
 export function pictureFormat() { return canMakeWebp() ? "WebP" : "JPEG"; }
 
-// each try = [longest side in pixels, quality]; WebP looks the same as JPEG at a smaller size
-const STEPS_WEBP = [[1000, 0.82], [900, 0.74], [800, 0.66], [700, 0.58], [600, 0.5]];
-const STEPS_JPEG = [[800, 0.72], [700, 0.62], [600, 0.52], [500, 0.45]];
+// each try = [longest side in pixels, quality]; the first one that fits the limit (characters of text) is used
+const THUMB_WEBP = [[400, 0.62], [360, 0.54], [320, 0.46], [280, 0.4]];
+const THUMB_JPEG = [[400, 0.6], [340, 0.5], [300, 0.42], [260, 0.36]];
+const THUMB_LIMIT = 26000;
+const FULL_WEBP = [[1000, 0.78], [900, 0.7], [800, 0.62], [700, 0.54], [600, 0.46]];
+const FULL_JPEG = [[900, 0.7], [800, 0.6], [700, 0.5], [600, 0.42]];
+const FULL_LIMIT = 120000;
+const SLIM_MAX = 40000;     // a picture longer than this (as text) is an old, heavy one
+const photoDocLimit = 950000;   // Firestore allows about 1 MB per document
 
-async function shrink(file, max, quality) {
-  let bmp;
-  try { bmp = await createImageBitmap(file); }
-  catch (e) { throw new Error("\"" + ((file && file.name) || "A picture") + "\" could not be opened. Please choose a JPG, PNG or WebP picture."); }
+function drawEncode(bmp, max, quality) {
   const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas");
   c.width = Math.max(1, Math.round(bmp.width * s)); c.height = Math.max(1, Math.round(bmp.height * s));
   const x = c.getContext("2d");
   x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
   x.drawImage(bmp, 0, 0, c.width, c.height);
-  if (bmp.close) bmp.close();
   return canMakeWebp() ? c.toDataURL("image/webp", quality) : c.toDataURL("image/jpeg", quality);
 }
-// tries bigger/better first and steps down until the picture is small enough (limit = characters of text)
-async function encode(file, limit) {
+function encodeSteps(bmp, steps, limit) {
   let url = "";
-  for (const [max, q] of (canMakeWebp() ? STEPS_WEBP : STEPS_JPEG)) {
-    url = await shrink(file, max, q);
-    if (url.length < limit) break;
-  }
+  for (const [max, q] of steps) { url = drawEncode(bmp, max, q); if (url.length < limit) break; }
   return url;
 }
-export async function uploadImage(file) {
-  // keep each picture well under Firestore's 1 MB-per-product limit
-  const url = await encode(file, 350000);
-  if (url.length > 900000) throw new Error("Picture is too large, please choose a smaller one.");
-  return url;
+async function makePair(source, name) {
+  let bmp;
+  try { bmp = await createImageBitmap(source); }
+  catch (e) { throw new Error("\"" + (name || "A picture") + "\" could not be opened. Please choose a JPG, PNG or WebP picture."); }
+  try {
+    const web = canMakeWebp();
+    return { thumb: encodeSteps(bmp, web ? THUMB_WEBP : THUMB_JPEG, THUMB_LIMIT), full: encodeSteps(bmp, web ? FULL_WEBP : FULL_JPEG, FULL_LIMIT) };
+  } finally { if (bmp.close) bmp.close(); }
 }
 
-/* ---- several pictures per product / collection item (each one converted to WebP and shrunk) ---- */
-export const MAX_IMAGES_CHARS = 900000;   // Firestore allows about 1 MB per document
+// short fingerprint of a picture, so a small copy can find its full copy
+export function photoKey(u) {
+  const s = String(u);
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return "k" + (h >>> 0).toString(36) + s.length.toString(36);
+}
+
+const pendingFull = new Map();   // small copy -> full copy, between the upload and the save
+export async function uploadImage(file) {
+  const { thumb, full } = await makePair(file, file && file.name);
+  pendingFull.set(thumb, full);
+  return thumb;
+}
+export const MAX_IMAGES_CHARS = 900000;
 export async function uploadImages(files) {
   const out = [];
-  for (const f of files) out.push(await encode(f, 150000));
+  for (const f of files) out.push(await uploadImage(f));
   return out;
 }
 export function imagesSize(list) {
   return (list || []).reduce((n, u) => n + String(u).length, 0);
 }
 
+// writes the full copies of an item's pictures (called by every save, so the pages never have to know)
+async function savePhotosFor(col, docId, images) {
+  if (!Array.isArray(images)) return;
+  const map = {};
+  const missing = [];
+  images.forEach((u) => {
+    if (!isData(u)) return;
+    const full = pendingFull.get(u);
+    if (full) map[photoKey(u)] = full; else missing.push(photoKey(u));
+  });
+  if (missing.length) {                         // pictures kept from an earlier save: take their full copy from the old side document
+    try {
+      const snap = await fb.store.getDoc(fb.store.doc(fb.db, col, PH + String(docId)));
+      const old = snap.exists() ? (snap.data().map || {}) : {};
+      missing.forEach((k) => { if (old[k]) map[k] = old[k]; });
+    } catch (e) { /* no old copy: the small picture is used */ }
+  }
+  fullCache.delete(col + "/" + docId);
+  if (!Object.keys(map).length) return;
+  if (Object.values(map).reduce((n, u) => n + u.length, 0) > photoDocLimit) throw new Error("Too many large photos for one item. Remove a few.");
+  await fb.store.setDoc(fb.store.doc(fb.db, col, PH + String(docId)), { map, isPhotos: true, updatedAt: Date.now() });
+}
+
+// used by the website when a customer opens an item: { fingerprint: full picture } or null
+export function getFullPhotos(col, id) {
+  const key = col + "/" + id;
+  if (!fullCache.has(key)) {
+    const p = (async () => {
+      const f = await reader();
+      const snap = await f.store.getDoc(f.store.doc(f.db, col, PH + String(id)));
+      return snap.exists() ? (snap.data().map || null) : null;
+    })();
+    p.catch(() => fullCache.delete(key));
+    fullCache.set(key, p);
+  }
+  return fullCache.get(key);
+}
+
+// moving an item to another list: the full copies go with it
+export async function copyFullPhotos(fromCol, fromId, toCol, toId) {
+  await init();
+  const snap = await fb.store.getDoc(fb.store.doc(fb.db, fromCol, PH + String(fromId)));
+  if (!snap.exists()) return;
+  fullCache.delete(toCol + "/" + toId);
+  await fb.store.setDoc(fb.store.doc(fb.db, toCol, PH + String(toId)), snap.data());
+}
+
+/* ---- one time: make the OLD (heavy) pictures light --------------------------------------------------------
+   Every shop product and collection item whose pictures are still the old heavy ones gets a small copy
+   (used in the lists) and its full copy is moved to the side document. Safe to run again. */
+export async function optimizeOldPhotos(onProgress) {
+  await init();
+  const jobs = [];
+  for (const col of ["products", "collection"]) {
+    const snap = await fb.store.getDocs(fb.store.collection(fb.db, col));
+    snap.docs.filter(notPhotoDoc).forEach((d) => {
+      const data = d.data();
+      const pics = (Array.isArray(data.images) && data.images.length) ? data.images : (data.image ? [data.image] : []);
+      if (pics.some((u) => isData(u) && u.length > SLIM_MAX)) jobs.push({ col, id: d.id, pics, name: data.name || d.id });
+    });
+  }
+  let done = 0;
+  for (const job of jobs) {
+    if (onProgress) onProgress(done, jobs.length, job.name);
+    const keep = [];     // [thumb, old picture, re-encoded full picture]
+    const thumbs = [];
+    for (const u of job.pics) {
+      if (!isData(u) || u.length <= SLIM_MAX) { thumbs.push(u); continue; }   // a normal file or an already small picture
+      const blob = await (await fetch(u)).blob();
+      const { thumb, full } = await makePair(blob, job.name);
+      keep.push([thumb, u, full]);
+      thumbs.push(thumb);
+    }
+    // the old picture is kept as it is when it is a good size; if the item would be too big for one document, the smaller re-encoded copies are used
+    const map = {};
+    keep.forEach(([t, u, f]) => { map[photoKey(t)] = u.length <= FULL_LIMIT + 15000 ? u : f; });
+    if (Object.values(map).reduce((n, u) => n + u.length, 0) > photoDocLimit) keep.forEach(([t, , f]) => { map[photoKey(t)] = f; });
+    // the full copies are saved FIRST, so nothing is lost if this stops half way
+    await fb.store.setDoc(fb.store.doc(fb.db, job.col, PH + job.id), { map, isPhotos: true, updatedAt: Date.now() }, { merge: true });
+    await fb.store.setDoc(fb.store.doc(fb.db, job.col, job.id), { image: thumbs[0], images: thumbs }, { merge: true });
+    fullCache.delete(job.col + "/" + job.id);
+    done++;
+  }
+  productsCache = null;
+  if (onProgress) onProgress(done, jobs.length, "");
+  return jobs.length;
+}
+
 /* ---- new collection page items (cloud, so you can edit from your phone) ---- */
 export async function listCollection() {
   const f = await reader();
   const snap = await f.store.getDocs(f.store.collection(f.db, "collection"));
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+  return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }))
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
 export async function listCollectionFirst(n) {   // only the first few items: the page shows them while the rest downloads
   const f = await reader();
   const q = f.store.query(f.store.collection(f.db, "collection"), f.store.orderBy("createdAt", "asc"), f.store.limit(n));
   const snap = await f.store.getDocs(q);
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+  return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }));
 }
 export async function saveCollectionItem(id, data) {
   await init();
   const ref = id ? fb.store.doc(fb.db, "collection", String(id))
                  : fb.store.doc(fb.store.collection(fb.db, "collection"));
+  if (data && data.images) await savePhotosFor("collection", ref.id, data.images);
   await fb.store.setDoc(ref, data, { merge: true });
   return ref.id;
 }
 export async function deleteCollectionMany(ids) {
   await init();
-  for (let i = 0; i < ids.length; i += 400) {
+  for (let i = 0; i < ids.length; i += 200) {
     const batch = fb.store.writeBatch(fb.db);
-    ids.slice(i, i + 400).forEach((id) => batch.delete(fb.store.doc(fb.db, "collection", String(id))));
+    ids.slice(i, i + 200).forEach((id) => {
+      batch.delete(fb.store.doc(fb.db, "collection", String(id)));
+      batch.delete(fb.store.doc(fb.db, "collection", PH + String(id)));
+    });
     await batch.commit();
   }
 }
@@ -277,7 +395,7 @@ export async function deleteOrder(id) {
 window.EvanaCloud = {
   configured, ready, currentUser, onUser, signIn, signOut, isAdminUser,
   getProfile, saveProfile, listProducts, saveProduct, deleteProduct,
-  saveMany, deleteMany, uploadImage, uploadImages, imagesSize, MAX_IMAGES_CHARS, pictureFormat,
+  saveMany, deleteMany, uploadImage, uploadImages, imagesSize, MAX_IMAGES_CHARS, pictureFormat, photoKey, getFullPhotos, copyFullPhotos, optimizeOldPhotos,
   listCollection, listCollectionFirst, saveCollectionItem, deleteCollectionMany, saveOrder, listOrders, deleteOrder, ADMIN_EMAIL
 };
 window.dispatchEvent(new Event("evanacloud-ready"));
