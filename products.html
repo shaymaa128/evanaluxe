@@ -343,6 +343,11 @@
         function buildCard(product, index) {
             const card = document.createElement("article");
             card.className = "saved-product-card";
+            // items saved in the cloud: lets script.js fetch the full-quality pictures when the item is opened
+            if (product.id && typeof product.image === "string" && product.image.indexOf("data:") === 0) {
+                card.dataset.docId = product.id;
+                card.dataset.col = "products";
+            }
 
             const image = document.createElement("img");
             image.src = typeof product.image === "string"

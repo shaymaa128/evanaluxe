@@ -546,11 +546,12 @@ async function moveItems(items, category, subcategory, onStep) {
     const it = items[i];
     const pics = picsOf(it);
     if (onStep) onStep(i + 1, items.length);
-    await cloud.saveProduct(null, {
+    const newId = await cloud.saveProduct(null, {
       name: it.name, category, subcategory, salePrice: Number(it.price),
       description: it.description || "", sizes: it.sizes || [], options: it.options || [],
       colors: Array.isArray(it.colors) ? it.colors : [], image: pics[0], images: pics, createdAt: base + i
     });
+    if (cloud.copyFullPhotos) { try { await cloud.copyFullPhotos("collection", it.id, "products", newId); } catch (e) { /* the small pictures still work */ } }
     await cloud.deleteCollectionMany([it.id]);   // only after it is safely saved as a product
   }
 }

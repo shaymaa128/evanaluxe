@@ -179,6 +179,13 @@
         <p id="importStatus" style="color:#8b5a2b"></p>
     </section>
 
+    <section class="admin-panel" id="speedPanel">
+        <h2>6. Speed up the website (one time)</h2>
+        <p>Makes the OLD photos light: every product and collection item gets a small copy for the lists, and its full-quality copy is kept aside and shown when a customer opens the item. Photos you add from now on are prepared like this automatically. It can take a few minutes: keep this page open until it says Done. It is safe to run again.</p>
+        <button class="admin-button" id="optimizeBtn" type="button">Optimize existing photos</button>
+        <p id="optimizeStatus" style="color:#8b5a2b;overflow-wrap:anywhere"></p>
+    </section>
+
     <section class="admin-panel" id="ordersPanel">
         <h2>5. Customer orders</h2>
         <p>Every order placed on the website is saved here with the customer's details and receipt.</p>
@@ -510,6 +517,22 @@ $("importBtn").onclick = async () => {
     } catch (e) { box.textContent = "Import failed: " + e.message; }
 };
 
+
+/* ---------- one-time: make old photos light ---------- */
+$("optimizeBtn").onclick = async () => {
+    const box = $("optimizeStatus");
+    if (!confirm("Optimize all existing photos now? Keep this page open until it says Done.")) return;
+    const btn = $("optimizeBtn"); btn.disabled = true;
+    try {
+        box.textContent = "Looking for heavy photos…";
+        const n = await cloud.optimizeOldPhotos((done, total, name) => {
+            box.textContent = total ? ("Optimizing " + Math.min(done + 1, total) + " of " + total + (name ? " — " + name : "") + "… keep this page open") : "Nothing to optimize.";
+        });
+        box.textContent = n ? ("Done! " + n + " item(s) optimized. The website will now load much faster.") : "Nothing to optimize: all photos are already light.";
+        await loadSaved();
+    } catch (e) { box.textContent = "Stopped: " + (e && e.message ? e.message : e) + " Tap the button again to continue."; }
+    btn.disabled = false;
+};
 
 /* ---------- customer orders ---------- */
 function downloadReceipt(o) {

@@ -60,7 +60,7 @@
     <script type="module">
     /* Version of this page. Open  www.evanaluxe.com/collection.html?debug=1  to see it in a grey box at the bottom:
        if the box does not appear, the live site is still showing an older copy of this page. */
-    const PAGE_VERSION = "2026-12-18";
+    const PAGE_VERSION = "2026-12-20";
     const DEBUG = /[?&]debug(=|&|$)/.test(location.search);
 
     const root = document.getElementById("collectionRoot");
@@ -149,6 +149,11 @@
 
         const card = document.createElement("article");
         card.className = "product-card";
+        // items saved in the cloud: lets script.js fetch the full-quality pictures when the item is opened
+        if (item.id && urls[0] && String(urls[0]).indexOf("data:") === 0) {
+            card.dataset.docId = item.id;
+            card.dataset.col = "collection";
+        }
 
         const imageBox = document.createElement("div");
         imageBox.className = "product-image";
