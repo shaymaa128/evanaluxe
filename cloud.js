@@ -107,7 +107,7 @@ export async function listProducts() {
   if (!productsCache) {
     productsCache = (async () => {
       const f = await reader();
-      const snap = await f.store.getDocs(f.store.collection(f.db, "products"));
+      const snap = await f.store.getDocs(f.store.query(f.store.collection(f.db, "products"), f.store.where("category", ">", "")));   // items only, not the big photo documents
       return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }))
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     })();
@@ -337,7 +337,7 @@ export async function optimizeOldPhotos(onProgress) {
 /* ---- new collection page items (cloud, so you can edit from your phone) ---- */
 export async function listCollection() {
   const f = await reader();
-  const snap = await f.store.getDocs(f.store.collection(f.db, "collection"));
+  const snap = await f.store.getDocs(f.store.query(f.store.collection(f.db, "collection"), f.store.where("category", ">", "")));   // items only, not the big photo documents
   return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }))
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
@@ -346,6 +346,13 @@ export async function listCollectionFirst(n) {   // only the first few items: th
   const q = f.store.query(f.store.collection(f.db, "collection"), f.store.orderBy("createdAt", "asc"), f.store.limit(n));
   const snap = await f.store.getDocs(q);
   return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }));
+}
+export async function listCollectionSection(name) {   // one section only (used by collection.html?show=christmas)
+  const f = await reader();
+  const q = f.store.query(f.store.collection(f.db, "collection"), f.store.where("category", "==", name));
+  const snap = await f.store.getDocs(q);
+  return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }))
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
 export async function saveCollectionItem(id, data) {
   await init();
@@ -396,6 +403,6 @@ window.EvanaCloud = {
   configured, ready, currentUser, onUser, signIn, signOut, isAdminUser,
   getProfile, saveProfile, listProducts, saveProduct, deleteProduct,
   saveMany, deleteMany, uploadImage, uploadImages, imagesSize, MAX_IMAGES_CHARS, pictureFormat, photoKey, getFullPhotos, copyFullPhotos, optimizeOldPhotos,
-  listCollection, listCollectionFirst, saveCollectionItem, deleteCollectionMany, saveOrder, listOrders, deleteOrder, ADMIN_EMAIL
+  listCollection, listCollectionFirst, listCollectionSection, saveCollectionItem, deleteCollectionMany, saveOrder, listOrders, deleteOrder, ADMIN_EMAIL
 };
 window.dispatchEvent(new Event("evanacloud-ready"));
