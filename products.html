@@ -461,52 +461,8 @@
             return card;
         }
 
-try {
-
-       let products = [];
-
-// 0) Cloud list (Firebase): used first when the cloud is set up and has products
-try {
-    const cloud = await import("./cloud.js");
-    if (cloud.configured) {
-        const wantedCat = new URLSearchParams(location.search).get("cat") || location.hash.replace("#", "");
-        const names = CATEGORY_NAMES[wantedCat];
-        if (names) products = await cloud.listProductsFor(names);   // only this category
-        if (!products.length && !names) products = await cloud.listProducts();   // an empty category must not download every product
-    }
-} catch (e) { console.warn("Cloud products not available:", e); }
-
-// 1) Published list: works for every visitor
-if (!products.length) {
-try {
-    const response = await fetch("products.json", { cache: "no-store" });
-    if (response.ok) products = await response.json();
-} catch (e) { /* no products.json yet */ }
-}
-
-// 2) Fallback: products saved in this browser
-if (!products.length) {
-    const db = await new Promise((resolve, reject) => {
-        const request = indexedDB.open("EvanaLuxeProducts");
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
-
-    if (!db.objectStoreNames.contains("products")) {
-        db.close();
-        throw new Error("Products store not found.");
-    }
-
-    products = await new Promise((resolve, reject) => {
-        const transaction = db.transaction("products", "readonly");
-        const request = transaction.objectStore("products").getAll();
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
-
-    db.close();
-}
-
+// Draws the list. Called with the copy saved on this device first, then with the fresh list.
+function showProducts(products) {
             Object.values(categories).forEach(container => {
                 if (container) container.replaceChildren();
             });
@@ -604,24 +560,68 @@ if (!products.length) {
                     container.appendChild(section);
 
                     // 15 products per page, with page numbers underneath
-                    EvanaPager.mount(grid, items, buildCard, { pageSize: window.innerWidth < 650 ? 8 : 15 });
+                    EvanaPager.mount(grid, items, buildCard, { pageSize: window.innerWidth < 650 ? 8 : 16 });
                 });
             });
 
-        } catch (error) {
-            console.error("Could not load EVANA LUXE products:", error);
+}
 
-            Object.values(categories).forEach(container => {
-                if (!container) return;
+const wantedCat = new URLSearchParams(location.search).get("cat") || location.hash.replace("#", "");
+const names = CATEGORY_NAMES[wantedCat];
+const CACHE_KEY = "evanaProducts1-" + (names ? wantedCat : "all");
+const fingerprint = (list) => JSON.stringify(list);
+let shownKey = "";
 
-                const message = document.createElement("p");
-                message.className = "no-saved-products";
-                message.textContent =
-                    "Products could not load. Please check the product manager and website address.";
+// 1) show what this device saw last time, at once
+try {
+    const saved = names ? JSON.parse(localStorage.getItem(CACHE_KEY) || "[]") : [];
+    if (saved.length) { showProducts(saved); shownKey = fingerprint(saved); }
+} catch (e) { /* no saved copy */ }
 
-                container.replaceChildren(message);
-            });
+try {
+    let products = [];
+    let cloudAnswered = false;
+
+    // 2) the live list from the cloud: this is what the admin page changes
+    try {
+        const cloud = await import("./cloud.js");
+        if (cloud.configured) {
+            products = names ? await cloud.listProductsFor(names) : await cloud.listProducts();
+            cloudAnswered = true;
         }
+    } catch (e) { console.warn("Cloud products not available:", e); }
+
+    // The cloud could not be reached but a saved copy is on screen: keep it
+    if (!cloudAnswered && shownKey) return;
+
+    // 3) Old lists: ONLY when the cloud could not be reached, so deleted items never come back
+    if (!cloudAnswered) {
+        try {
+            const response = await fetch("products.json", { cache: "no-store" });
+            if (response.ok) products = await response.json();
+        } catch (e) { /* no products.json */ }
+    }
+
+    if (fingerprint(products) !== shownKey && !document.body.classList.contains("item-open")) showProducts(products);
+
+    // remember the first 16 items for the next visit
+    if (names && cloudAnswered) {
+        try {
+            const keep = products.slice(0, 16);
+            if (keep.length && JSON.stringify(keep).length < 700000) localStorage.setItem(CACHE_KEY, JSON.stringify(keep));
+            else localStorage.removeItem(CACHE_KEY);
+        } catch (e) { /* storage full: the page still works */ }
+    }
+} catch (error) {
+    console.error("Could not load EVANA LUXE products:", error);
+    Object.values(categories).forEach(container => {
+        if (!container) return;
+        const message = document.createElement("p");
+        message.className = "no-saved-products";
+        message.textContent = "Products could not load. Please check your connection and refresh.";
+        container.replaceChildren(message);
+    });
+}
     });
     </script>
 
@@ -665,7 +665,7 @@ if (!products.length) {
         if (wanted !== "accessories" && wanted !== "brazilian") return;
         if (location.hash.indexOf("item=") !== -1) return;   // opened from the wishlist: no popup
 
-        var EXTS = [".jpg", ".png", ".jpeg", ".webp", ".jpg.jpg", ".png.png", ".jpeg.jpeg", ".jpg.jpeg"];
+        var EXTS = [".webp", ".jpg", ".png", ".jpeg", ".jpg.jpg", ".png.png", ".jpeg.jpeg", ".jpg.jpeg"];
         function find(bases) {
             var list = [];
             bases.forEach(function (b) { EXTS.forEach(function (e) { list.push("images/" + b + e); }); });

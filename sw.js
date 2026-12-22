@@ -4,7 +4,7 @@
    - products.json and the pages                    : always fresh from the internet (cache is only a backup if offline)
    If you REPLACE a picture but keep the same file name, change the number below (v1 -> v2) and push:
    every phone then forgets the old pictures. */
-const VERSION = "v2";
+const VERSION = "v3";
 const IMAGES = "evana-img-" + VERSION;
 const FILES = "evana-files-" + VERSION;
 const PAGES = "evana-pages-" + VERSION;

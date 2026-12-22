@@ -126,6 +126,13 @@
       <p class="msg" id="msg"></p>
     </div>
 
+    <h2>Speed: make old photos light</h2>
+    <div class="panel">
+      <p class="hint">Press once. It makes small copies of old heavy photos (shop and collection) so pages open faster. Keep this page open until it says it is finished.</p>
+      <button id="slimBtn" type="button">MAKE OLD PHOTOS LIGHT</button>
+      <p class="msg" id="slimMsg"></p>
+    </div>
+
     <h2>Move a whole section to another section</h2>
     <div class="panel">
       <p class="hint">Moves ALL items of one collection section into another section of the collection page (for example everything in "New Collection" into "Christmas Collection"). Photos and prices stay the same.</p>
@@ -604,6 +611,19 @@ $("secMoveBtn").addEventListener("click", async function () {
     await loadSaved();
     say("secMsg", items.length + " item(s) moved to \"" + to + "\". They show on the collection page now.", "ok");
   } catch (e) { say("secMsg", "Could not move: " + (e && e.message ? e.message : e), "err"); await loadSaved(); }
+  btn.disabled = false;
+});
+
+/* ----- one time: lighter copies of old photos ----- */
+$("slimBtn").addEventListener("click", async function () {
+  const btn = this;
+  btn.disabled = true;
+  say("slimMsg", "Checking your photos…");
+  try {
+    const n = await cloud.optimizeOldPhotos((done, total) => say("slimMsg", "Working " + done + " of " + total + "…"));
+    say("slimMsg", n ? "Finished: " + n + " item(s) made lighter." : "Finished: your photos are already light.", "ok");
+    await loadSaved();
+  } catch (e) { say("slimMsg", "Stopped: " + (e && e.message ? e.message : e) + " You can press the button again.", "err"); }
   btn.disabled = false;
 });
 
