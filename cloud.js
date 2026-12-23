@@ -354,6 +354,20 @@ export async function listCollectionSection(name) {   // one section only (used 
   return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }))
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 }
+export async function listCollectionExcept(name) {   // everything except one section (the New Collection page skips Christmas)
+  const f = await reader();
+  const q = f.store.query(f.store.collection(f.db, "collection"), f.store.where("category", "!=", name));
+  const snap = await f.store.getDocs(q);
+  return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }))
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
+export async function listCollectionSectionFirst(name, n) {   // a few items of one section, shown while the rest downloads
+  const f = await reader();
+  const q = f.store.query(f.store.collection(f.db, "collection"), f.store.where("category", "==", name), f.store.limit(n));
+  const snap = await f.store.getDocs(q);
+  return snap.docs.filter(notPhotoDoc).map((d) => ({ ...d.data(), id: d.id }))
+    .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+}
 export async function saveCollectionItem(id, data) {
   await init();
   const ref = id ? fb.store.doc(fb.db, "collection", String(id))
@@ -403,6 +417,6 @@ window.EvanaCloud = {
   configured, ready, currentUser, onUser, signIn, signOut, isAdminUser,
   getProfile, saveProfile, listProducts, saveProduct, deleteProduct,
   saveMany, deleteMany, uploadImage, uploadImages, imagesSize, MAX_IMAGES_CHARS, pictureFormat, photoKey, getFullPhotos, copyFullPhotos, optimizeOldPhotos,
-  listCollection, listCollectionFirst, listCollectionSection, saveCollectionItem, deleteCollectionMany, saveOrder, listOrders, deleteOrder, ADMIN_EMAIL
+  listCollection, listCollectionFirst, listCollectionSection, listCollectionExcept, listCollectionSectionFirst, saveCollectionItem, deleteCollectionMany, saveOrder, listOrders, deleteOrder, ADMIN_EMAIL
 };
 window.dispatchEvent(new Event("evanacloud-ready"));

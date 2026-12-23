@@ -646,8 +646,9 @@ try {
 
         document.querySelector(".products-heading h1").textContent = title;
 
-        document.querySelector(".products-heading p:last-child").textContent =
-            "Explore our " + title.toLowerCase() + ".";
+        const intro = document.querySelector(".products-heading p:last-child");
+        if (target.id === "brazilian") intro.remove();   // no sentence on the 18K page
+        else intro.textContent = "Explore our " + title.toLowerCase() + ".";
 
         target.querySelector("h2").hidden = true;
 

@@ -393,6 +393,22 @@ function renderSaved() {
         };
         clearBox.appendChild(b);
     }));
+    // 18K "Other": delete everything there EXCEPT items whose name contains "Set"
+    const gold = "18K Gold Dipped Accessories";
+    const notSets = saved.filter((p) => p.category === gold && (p.subcategory || "Other") === "Other" && !/\bsets?\b/i.test(p.name || ""));
+    if (notSets.length) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "admin-button light";
+        b.textContent = "18K → Other: delete all except Sets (" + notSets.length + ")";
+        b.onclick = async () => {
+            const names = notSets.map((p) => p.name);
+            const preview = names.slice(0, 30).join(", ") + (names.length > 30 ? " and " + (names.length - 30) + " more" : "");
+            if (!confirm("Delete these " + names.length + " items from 18K → Other? This cannot be undone.\n\n" + preview)) return;
+            try { await cloud.deleteMany(notSets.map((p) => p.id)); await loadSaved(); statusBox.textContent = names.length + " items were deleted. The Set items are still there."; }
+            catch (e) { statusBox.textContent = "Could not delete: " + e.message; }
+        };
+        clearBox.appendChild(b);
+    }
     $("savedCount").textContent = saved.length + " product(s) in total";
     list.forEach((p) => {
         const card = document.createElement("div"); card.className = "admin-card";
