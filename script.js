@@ -248,6 +248,7 @@
     <div class="item-page" id="itemPage" hidden>
         <div class="item-page-bar">
             <button type="button" class="item-back" id="itemBack">← BACK TO <span id="itemBackLabel">SHOP</span></button>
+            <button type="button" class="item-close" id="itemClose" aria-label="Close">×</button>
         </div>
         <div class="item-page-body" id="itemPageBody"></div>
     </div>
@@ -1494,6 +1495,8 @@
             ".item-page-bar{position:sticky;top:0;z-index:5;padding:10px 5%;background:rgba(255,253,249,.97);border-bottom:1px solid var(--tan,#dcc7b0)}",
             ".item-back{padding:8px 0;background:none;border:0;color:var(--brown,#8b5a2b);font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer}",
             ".item-back:hover{color:var(--mocha,#6b4428)}",
+            ".item-page-bar{display:flex;align-items:center;justify-content:space-between;gap:12px}",
+            ".item-close{flex:0 0 auto;width:40px;height:40px;padding:0 0 4px;background:#fff;border:1px solid var(--caramel,#b98d63);border-radius:50%;color:var(--brown,#8b5a2b);font-size:28px;line-height:1;cursor:pointer}",
             ".item-page-body{max-width:1040px;margin:0 auto;padding:22px 5% 70px}",
             ".product-card.is-detail{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:30px;align-items:start;padding:20px;transform:none!important;box-shadow:none!important}",
             ".product-card.is-detail .product-image{height:min(72vh,640px)}",
@@ -1589,6 +1592,7 @@
             openItem(card, "push");
         });
         $("itemBack")?.addEventListener("click", backFromItem);
+        $("itemClose")?.addEventListener("click", backFromItem);
         window.addEventListener("popstate", () => {
             const state = history.state;
             if (openState && !(state && state.evanaItem === openState.key)) closeItem();
