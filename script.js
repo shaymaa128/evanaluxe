@@ -1503,6 +1503,8 @@
             ".product-card.is-detail .price{font-size:20px}",
             ".product-card.is-detail .product-description{font-size:15px}",
             ".saved-product-card.is-detail{display:block;max-width:560px;margin:0 auto}",
+            ".saved-product-card.is-detail > img,.saved-product-card.is-detail .zoom-frame > img,.saved-product-card.is-detail .swipe-gallery{height:min(65vh,560px)!important}",
+            ".saved-product-card.is-detail .swipe-gallery img{height:100%!important}",
             "@media (max-width:760px){.product-card.is-detail{grid-template-columns:minmax(0,1fr);gap:16px;padding:12px}.product-card.is-detail .product-image{height:60vh}.product-card.is-detail .product-info h3{font-size:22px}.item-page-body{padding:14px 4% 60px}}"
         ].join("\n");
         const style = document.createElement("style");
@@ -1582,7 +1584,7 @@
             if (event.defaultPrevented) return;
             const card = event.target.closest(".product-card, .saved-product-card");
             if (!card || card.classList.contains("is-detail")) return;
-            if (!event.target.closest(".product-image, .product-info h3, .product-info .price, .product-info .category, .product-description, .saved-product-card > img, .saved-product-card > h3, .saved-product-card > .sale-price, .zoom-frame")) return;
+            if (!event.target.closest(".product-image, .product-info h3, .product-info .price, .product-info .category, .product-description, .saved-product-card > img, .saved-product-card > h3, .saved-product-card > .sale-price, .zoom-frame, .swipe-gallery")) return;
             if (event.target.closest("button, a, select, input, label, .swipe-arrow, .swipe-dots, .color-picker, .size-picker")) return;
             openItem(card, "push");
         });
