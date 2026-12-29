@@ -271,7 +271,7 @@ function renderRows() {
     row.append(name, price, document.createElement("span"));
     if (wantsDesc($("category").value)) {
       const desc = document.createElement("input");
-      desc.placeholder = "Description (optional)"; desc.value = first.desc || "";
+      desc.setAttribute("aria-label", "Description"); desc.value = first.desc || "";
       desc.style.gridColumn = "1 / -1";
       desc.addEventListener("input", () => { first.desc = desc.value; });
       row.append(desc);
