@@ -226,214 +226,48 @@
    </script>
    
       <script>
-   /* Category slider: ALL categories are always shown. The picture of each one is taken from:
-        1) images/cat-xxxx.(jpg|png|webp)  <- your own main picture (names below)
-        2) the first product of that category (products.json)
-        3) a small copy remembered on this device (so the next visit is instant)
-        4) the first product of that category in your online product list. Only ONE picture is asked for,
-           in a light way, without loading the whole Firebase library (the old way is the backup)
-        5) a plain colored card with the category name
-      Own picture names: cat-accessories, cat-gold, cat-perfumes, cat-bags, cat-mens,
-      cat-men-clothes, cat-men-shoes, cat-women-clothes, cat-women-shoes, cat-makeup, cat-home
-      To forget the remembered copies: open the home page with ?nocache at the end of the address. */
+   /* Category slider: the SAME categories and pictures as the showroom page (showroom.html).
+      To change a picture, replace the file in the images folder (keep the same name), here and in the showroom. */
    (function () {
        var CATEGORIES = [
-           { key: "accessories",   label: "Accessories",                 base: "images/cat-accessories",   from: "Accessories",                 cloud: ["Accessories"] },
-           { key: "brazilian",     label: "18K Gold Dipped Accessories", base: "images/cat-gold",          from: "18K Gold Dipped Accessories", cloud: ["18K Gold Dipped Accessories", "Brazilian Gold Accessories"] },
-           { key: "perfumes",      label: "Perfumes",                    base: "images/cat-perfumes",      from: "Perfumes",                    cloud: ["Perfumes"] },
-           { key: "bags",          label: "Bags",                        base: "images/cat-bags",          from: "Bags",                        cloud: ["Bags", "Wallets", "Portemonnaies"] },
-           { key: "mens",          label: "Men's Collection",            base: "images/cat-mens",          from: "Men's Collection",            cloud: ["Men's Collection"] },
-           { key: "men-clothes",   label: "Men's Clothes",               base: "images/cat-men-clothes",   cloud: ["Men"],   sub: "Men's Clothes", shoe: false },
-           { key: "men-shoes",     label: "Men's Shoes",                 base: "images/cat-men-shoes",     cloud: ["Men"],   sub: "Men's Shoes", shoe: true },
-           { key: "women-clothes", label: "Women's Clothes",             base: "images/cat-women-clothes", cloud: ["Women"], sub: "Women's Clothes", shoe: false },
-           { key: "women-shoes",   label: "Women's Shoes",               base: "images/cat-women-shoes",   cloud: ["Women"], sub: "Women's Shoes", shoe: true },
-           { key: "makeup",       label: "Makeup and Creams",           base: "images/cat-makeup",        cloud: ["Makeup and Creams", "Makeup"] },
-           { key: "home",         label: "Home Needs",                  base: "images/cat-home",          pic: "images/home.jpeg",    from: "Home Needs",         cloud: ["Home Needs"] },
-           { key: "ramadan",      label: "Ramadan Collection",          base: "images/cat-ramadan",       pic: "images/ramadan.jpeg", from: "Ramadan Collection", cloud: ["Ramadan Collection"] }
+           { label: "Accessories",                 href: "products.html?cat=accessories", pic: "images/accessories.jpg.webp" },
+           { label: "18K Gold Dipped Accessories", href: "products.html?cat=brazilian",   pic: "images/braziliangold.jpg.webp" },
+           { label: "Perfumes",                    href: "products.html?cat=perfumes",    pic: "images/perfumes.jpg.webp" },
+           { label: "Bags",                        href: "products.html?cat=bags",        pic: "images/bags.jpg.webp" },
+           { label: "Men's Collection",            href: "products.html?cat=mens",        pic: "images/mens-collection1.jpg.webp" },
+           { label: "Men",                         href: "men.html",                      pic: "images/menscoverphoto.webp" },
+           { label: "Women",                       href: "women.html",                    pic: "images/womencoverphoto.webp" },
+           { label: "Makeup and Creams",           href: "products.html?cat=makeup",      pic: "images/makeupcoverphoto.webp" },
+           { label: "Home Needs",                  href: "products.html?cat=home",        pic: "images/home.webp" },
+           { label: "Ramadan Collection",          href: "products.html?cat=ramadan",     pic: "images/ramadan.webp" }
        ];
-       var EXTS = ["webp", "jpg", "png", "jpeg"];
-       var CACHE_KEY = "evanaCatPics1";
-       var FOUND_KEY = "evanaCatFound1";   /* remembers which picture file worked for each category */
-       var CACHE_HOURS = 12;
        var section = document.getElementById("categories");
        var track = document.getElementById("catTrack");
        if (!section || !track) return;
 
-       /* ---- small copies remembered on this device ---- */
-       try { if (location.search.indexOf("nocache") !== -1) { localStorage.removeItem(CACHE_KEY); localStorage.removeItem(FOUND_KEY); } } catch (e) {}
-       var cache = {};
-       try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}") || {}; } catch (e) { cache = {}; }
-       function saveCache() { try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch (e) {} }
-       function cachedPicture(key) {
-           var e = cache[key];
-           return (e && e.src && (Date.now() - e.t) < CACHE_HOURS * 3600000) ? e.src : "";
-       }
-       var found = {};
-       try { found = JSON.parse(localStorage.getItem(FOUND_KEY) || "{}") || {}; } catch (e) { found = {}; }
-       function rememberFound(key, src) {
-           if (found[key] === src) return;
-           found[key] = src;
-           try { localStorage.setItem(FOUND_KEY, JSON.stringify(found)); } catch (e) {}
-       }
-       function makeThumb(src, done) {
-           var im = new Image();
-           im.onload = function () {
-               try {
-                   var s = Math.min(1, 520 / Math.max(im.naturalWidth, im.naturalHeight));
-                   var c = document.createElement("canvas");
-                   c.width = Math.max(1, Math.round(im.naturalWidth * s));
-                   c.height = Math.max(1, Math.round(im.naturalHeight * s));
-                   c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-                   done(c.toDataURL("image/jpeg", 0.72));
-               } catch (e) { done(""); }
-           };
-           im.onerror = function () { done(""); };
-           im.src = src;
-       }
-
-       fetch("products.json")
-           .then(function (r) { return r.ok ? r.json() : []; })
-           .catch(function () { return []; })
-           .then(build);
-
-       /* ---- light way: ask Firestore directly for ONE field of ONE product ---- */
-       var configPromise = null;
-       function getConfig() {
-           if (!configPromise) {
-               configPromise = import("./firebase-config.js")
-                   .then(function (m) { return m.firebaseConfig || null; })
-                   .catch(function () { return null; });
-           }
-           return configPromise;
-       }
-       function restBase(cfg) { return "https://firestore.googleapis.com/v1/projects/" + encodeURIComponent(cfg.projectId) + "/databases/(default)/documents"; }
-       function restFirstImage(cat, name) {
-           return getConfig().then(function (cfg) {
-               if (!cfg || !cfg.projectId || !cfg.apiKey) throw new Error("no Firebase settings");
-               var key = encodeURIComponent(cfg.apiKey);
-               var wantsSub = typeof cat.shoe === "boolean";
-               var body = { structuredQuery: {
-                   from: [{ collectionId: "products" }],
-                   where: { fieldFilter: { field: { fieldPath: "category" }, op: "EQUAL", value: { stringValue: name } } },
-                   select: { fields: [{ fieldPath: wantsSub ? "subcategory" : "image" }] },
-                   limit: wantsSub ? 100 : 1
-               } };
-               return fetch(restBase(cfg) + ":runQuery?key=" + key, {
-                   method: "POST",
-                   headers: { "Content-Type": "application/json" },
-                   body: JSON.stringify(body)
-               }).then(function (r) {
-                   if (!r.ok) throw new Error("Firestore answered " + r.status);
-                   return r.json();
-               }).then(function (rows) {
-                   rows = (rows || []).filter(function (r) { return r && r.document; });
-                   if (!wantsSub) {
-                       var f = rows[0] && rows[0].document.fields && rows[0].document.fields.image;
-                       return (f && f.stringValue) || "";
-                   }
-                   /* clothes = any subcategory without "shoe" in its name, shoes = with "shoe" (same rule as the products page) */
-                   var hit = rows.filter(function (r) {
-                       var sf = r.document.fields && r.document.fields.subcategory;
-                       var sub = String((sf && sf.stringValue) || "").toLowerCase();
-                       return (sub.indexOf("shoe") !== -1) === cat.shoe;
-                   })[0];
-                   if (!hit) return "";
-                   return fetch(restBase(cfg) + "/products/" + hit.document.name.split("/").pop() + "?mask.fieldPaths=image&key=" + key)
-                       .then(function (r) { return r.ok ? r.json() : null; })
-                       .then(function (d) { var f = d && d.fields && d.fields.image; return (f && f.stringValue) || ""; });
-               });
-           });
-       }
-
-       /* ---- old way (backup): loads the Firebase library ---- */
-       function sdkFromCloud(cat) {
-           return import("./cloud.js").then(function (cloud) {
-               if (!cloud.configured || !cloud.firstProductImage) return "";
-               var i = 0;
-               function next() {
-                   if (i >= cat.cloud.length) return Promise.resolve("");
-                   return cloud.firstProductImage(cat.cloud[i++], cat.sub).then(function (url) { return url || next(); });
-               }
-               return next();
-           }).catch(function () { return ""; });
-       }
-
-       function fromCloud(cat) {
-           if (!cat.cloud) return Promise.resolve("");
-           var i = 0;
-           function next() {
-               if (i >= cat.cloud.length) return Promise.resolve("");
-               return restFirstImage(cat, cat.cloud[i++]).then(function (url) { return url || next(); });
-           }
-           return next().catch(function () { return sdkFromCloud(cat); });
-       }
-
-       function build(products) {
-           var firstPicture = {};
-           products.forEach(function (p) {
-               if (p.image && !firstPicture[p.category]) firstPicture[p.category] = p.image;
-           });
-
-           CATEGORIES.forEach(function (cat) {
-               var candidates = EXTS.map(function (e) { return cat.base + "." + e; });
-               if (cat.pic) candidates.unshift(cat.pic.replace(/\.\w+$/, ".webp"), cat.pic);   // the .webp copy first, then the original   // your chosen main picture (home.jpeg / ramadan.jpeg) comes first
-               if (cat.from && firstPicture[cat.from]) candidates.push(firstPicture[cat.from]);
-               if (found[cat.key]) candidates.unshift(found[cat.key]);   // the file that worked last time goes first
-
-               var link = document.createElement("a");
-               link.className = "cat-card";
-               link.href = "products.html?cat=" + cat.key;
-               var img = document.createElement("img");
-               img.alt = cat.label;
-               img.loading = "lazy";
-               img.decoding = "async";
-               img.width = 400; img.height = 400;
-               var name = document.createElement("span");
-               name.textContent = cat.label;
-               link.append(img, name);
-
-               var n = 0, triedCache = false, triedCloud = false, fromCache = false;
-               img.addEventListener("load", function () {
-                   if (fromCache) return;
-                   var shown = img.currentSrc || img.src || "";
-                   if (shown && shown.indexOf("data:") !== 0 && shown.indexOf("blob:") !== 0) rememberFound(cat.key, img.getAttribute("src"));
-                   if (shown.indexOf("data:") === 0) {          // a picture that came from the cloud: remember a small copy
-                       makeThumb(shown, function (t) {
-                           if (t) { cache[cat.key] = { src: t, t: Date.now() }; saveCache(); }
-                       });
-                   }
-               });
-               img.addEventListener("error", function () {
-                   n++;
-                   if (n < candidates.length) { img.src = candidates[n]; return; }
-                   if (!triedCache) {
-                       triedCache = true;
-                       var remembered = cachedPicture(cat.key);
-                       if (remembered) { fromCache = true; img.src = remembered; return; }
-                   }
-                   if (!triedCloud) {
-                       triedCloud = true;
-                       fromCache = false;
-                       fromCloud(cat).then(function (url) {
-                           if (url) img.src = url;
-                           else placeholder();
-                       });
-                       return;
-                   }
-                   placeholder();
-               });
-               function placeholder() {
-                   var ph = document.createElement("div");
-                   ph.className = "cat-ph";
-                   ph.textContent = cat.label;
-                   img.replaceWith(ph);
-               }
-               img.src = candidates[0];
-               track.appendChild(link);
-           });
-           section.hidden = false;
-           start();
-       }
+       CATEGORIES.forEach(function (cat) {
+           var link = document.createElement("a");
+           link.className = "cat-card";
+           link.href = cat.href;
+           var img = document.createElement("img");
+           img.alt = cat.label;
+           img.loading = "lazy";
+           img.decoding = "async";
+           img.width = 400; img.height = 400;
+           img.addEventListener("error", function () {
+               var ph = document.createElement("div");
+               ph.className = "cat-ph";
+               ph.textContent = cat.label;
+               img.replaceWith(ph);
+           }, { once: true });
+           img.src = cat.pic;
+           var name = document.createElement("span");
+           name.textContent = cat.label;
+           link.append(img, name);
+           track.appendChild(link);
+       });
+       section.hidden = false;
+       start();
 
        function step() {
            var card = track.firstElementChild;
