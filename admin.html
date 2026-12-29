@@ -242,6 +242,8 @@ function makeArea(labelText, value) {
     const label = document.createElement("label");
     label.textContent = labelText;
     const input = document.createElement("textarea");
+    input.autocomplete = "off";                       // stops the browser from filling this box by itself
+    input.name = "desc-" + Date.now() + Math.random().toString(36).slice(2);   // a new name each time, so old text is not remembered
     input.value = value ?? "";
     label.appendChild(input);
     return { label, input };

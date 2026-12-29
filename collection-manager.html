@@ -271,7 +271,8 @@ function renderRows() {
     row.append(name, price, document.createElement("span"));
     if (wantsDesc($("category").value)) {
       const desc = document.createElement("input");
-      desc.setAttribute("aria-label", "Description"); desc.value = first.desc || "";
+      desc.setAttribute("aria-label", "Description");
+      desc.autocomplete = "off"; desc.name = "desc-" + Date.now() + Math.random().toString(36).slice(2);   // no browser auto-filling desc.value = first.desc || "";
       desc.style.gridColumn = "1 / -1";
       desc.addEventListener("input", () => { first.desc = desc.value; });
       row.append(desc);
