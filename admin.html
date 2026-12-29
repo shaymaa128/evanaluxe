@@ -224,6 +224,18 @@ const SUBCATEGORIES = {
 };
 const $ = (id) => document.getElementById(id);
 const canonCat = (c) => /brazil/i.test(String(c || "")) ? "18K Gold Dipped Accessories" : (String(c || "").trim().toLowerCase() === "makeup" ? "Makeup and Creams" : c);   // old saved name -> new name
+/* Removes admin-page text that was pasted into a description by mistake; your own lines are kept */
+const PAGE_TEXT_START = "Options (separate with commas";
+const PAGE_TEXT_END = "Tap the heart on any item to save it here.";
+function cleanDesc(text) {
+    let t = String(text || "");
+    for (let i = t.indexOf(PAGE_TEXT_START); i > -1; i = t.indexOf(PAGE_TEXT_START)) {
+        const j = t.indexOf(PAGE_TEXT_END, i);
+        if (j < 0) break;
+        t = t.slice(0, i) + t.slice(j + PAGE_TEXT_END.length);
+    }
+    return t.trim();
+}
 const hasDesc = (c) => true;   // every category has an optional, editable description
 const hasSizes = (c) => c === "Men" || c === "Women";   // only these two have size boxes
 const statusBox = $("status");
@@ -411,6 +423,28 @@ function renderSaved() {
         };
         clearBox.appendChild(b);
     }
+    // products whose description holds page text by mistake
+    const broken = saved.filter((p) => String(p.description || "").includes(PAGE_TEXT_START));
+    if (broken.length) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "admin-button";
+        b.textContent = "Fix broken descriptions (" + broken.length + ")";
+        b.onclick = async () => {
+            if (!confirm("Remove the extra page text from these products? Your own lines stay.\n\n" + broken.map((p) => p.name).join(", "))) return;
+            try {
+                let left = 0;
+                for (const p of broken) {
+                    const description = cleanDesc(p.description);
+                    if (description.includes(PAGE_TEXT_START)) { left++; continue; }
+                    await cloud.saveProduct(p.id, { description });
+                }
+                await loadSaved();
+                statusBox.textContent = left ? left + " product(s) need fixing by hand: tap Edit product and retype the description." : "Descriptions fixed.";
+                alert(statusBox.textContent);
+            } catch (e) { alert("Could not fix: " + e.message); }
+        };
+        clearBox.prepend(b);
+    }
     $("savedCount").textContent = saved.length + " product(s) in total";
     list.forEach((p) => {
         const card = document.createElement("div"); card.className = "admin-card";
@@ -472,7 +506,7 @@ function openEditor(card, p) {
             const added = model.newFiles.length ? await cloud.uploadImages(model.newFiles) : [];
             const images = [...model.images, ...added];
             if (cloud.imagesSize(images) > cloud.MAX_IMAGES_CHARS) throw new Error("Too many photos for one product. Remove a few.");
-            const data = { name: model.name.trim(), category: model.category, subcategory: model.subcategory, salePrice: Number(model.salePrice), description: hasDesc(model.category) ? model.description.trim() : "", sizes: hasSizes(model.category) ? optList(model.sizes) : [], options: optList(model.options), colors: cleanColors(model.colors, images.length), image: images[0], images };
+            const data = { name: model.name.trim(), category: model.category, subcategory: model.subcategory, salePrice: Number(model.salePrice), description: hasDesc(model.category) ? cleanDesc(model.description) : "", sizes: hasSizes(model.category) ? optList(model.sizes) : [], options: optList(model.options), colors: cleanColors(model.colors, images.length), image: images[0], images };
             await cloud.saveProduct(p.id, data);
             Object.assign(p, data);
             statusBox.textContent = "Changes saved.";
@@ -508,7 +542,7 @@ $("saveProducts").onclick = async () => {
         n = 0;
         for (const { p, images } of prepared) {
             statusBox.textContent = "Saving " + (++n) + " of " + prepared.length + "…";
-            await cloud.saveProduct(null, { name: p.name.trim(), category: p.category, subcategory: p.subcategory, salePrice: Number(p.salePrice), description: hasDesc(p.category) ? p.description.trim() : "", sizes: hasSizes(p.category) ? optList(p.sizes) : [], options: optList(p.options), colors: cleanColors(p.colors, images.length), image: images[0], images, createdAt: Date.now() + n });
+            await cloud.saveProduct(null, { name: p.name.trim(), category: p.category, subcategory: p.subcategory, salePrice: Number(p.salePrice), description: hasDesc(p.category) ? cleanDesc(p.description) : "", sizes: hasSizes(p.category) ? optList(p.sizes) : [], options: optList(p.options), colors: cleanColors(p.colors, images.length), image: images[0], images, createdAt: Date.now() + n });
         }
         drafts = []; renderDrafts(); $("photoFiles").value = "";
         await loadSaved();
